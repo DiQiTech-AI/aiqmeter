@@ -1,0 +1,22 @@
+{
+  "name": "aiqmeter",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26.0.0 <27"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "doctor": "expo-doctor apps/mobile",
+    "web": "npm run web --workspace apps/mobile",
+    "web:export": "npm run web:export --workspace apps/mobile"
+  },
+  "devDependencies": {
+    "expo-doctor": "^1.21.9"
+  }
+}

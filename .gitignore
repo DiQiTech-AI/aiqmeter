@@ -1,0 +1,35 @@
+/.teamcraft/
+/opencode.json
+/.agents/skills/teamcraft/scripts/core/
+
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native build artifacts (do not commit generated native dirs in M0)
+/apps/mobile/ios/
+/apps/mobile/android/
+
+# Debug & logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Test & coverage
+coverage/
+
+# OS
+.DS_Store
+*.pem
+
+# Local env files
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+
