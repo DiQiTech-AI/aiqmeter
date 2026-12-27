@@ -1,0 +1,1382 @@
+import { useCallback } from "react";
+import { Link, useFocusEffect } from "expo-router";
+import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
+import type { Provider, RunStatus } from "@aiqmeter/core";
+import {
+  AIQ_DIMENSION_LABELS,
+  type BenchmarkPhase,
+  type BenchmarkSuiteMode,
+  type BenchmarkTimelineEntry,
+  type RoundPreset,
+} from "@/features/benchmark";
+import { formatConnectionModeLabel } from "@/services";
+import { buildReportHref, useBenchmarkWorkbench } from "@/state";
+
+const SUITE_OPTIONS: readonly {
+  readonly id: BenchmarkSuiteMode;
+  readonly label: string;
+  readonly subtitle: string;
+}[] = [
+  {
+    id: "performance",
+    label: "性能跑分",
+    subtitle: "Warmup + 吞吐延迟",
+  },
+  {
+    id: "aiq",
+    label: "AI 智商评测",
+    subtitle: "5 维度 15 题",
+  },
+  {
+    id: "full",
+    label: "综合跑分",
+    subtitle: "性能 + 5 维 AIQ",
+  },
+];
+
+const ROUND_OPTIONS: readonly {
+  readonly preset: RoundPreset;
+  readonly label: string;
+  readonly subtitle: string;
+}[] = [
+  { preset: 1, label: "快速单轮 1x", subtitle: "Quick" },
+  { preset: 3, label: "多轮均衡 3x", subtitle: "均值 + P95" },
+  { preset: 5, label: "多轮深度 5x", subtitle: "稳健 P95" },
+];
+
+function formatNumber(
+  value: number | null | undefined,
+  decimals = 1,
+  unit = "",
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "--";
+  }
+  const formatted =
+    decimals === 0 ? String(Math.round(value)) : value.toFixed(decimals);
+  return unit.length > 0 ? `${formatted} ${unit}` : formatted;
+}
+
+function formatSuccessRate(rate: number | null | undefined): string {
+  if (rate === null || rate === undefined || !Number.isFinite(rate)) {
+    return "--";
+  }
+  return `${(rate * 100).toFixed(1)}%`;
+}
+
+function formatShortTime(iso: string): string {
+  const idx = iso.indexOf("T");
+  if (idx < 0) return iso;
+  return iso.slice(idx + 1, idx + 9);
+}
+
+function formatProviderSubtitle(provider: Provider): string {
+  if (provider.kind === "local_runtime") {
+    return `${provider.model} · 本地端侧`;
+  }
+  const vendor =
+    provider.kind === "cloud" ? provider.vendor : "openai_compatible";
+  return `${provider.model} · ${vendor} · ${formatConnectionModeLabel(provider.connection.mode)}`;
+}
+
+function getPhaseBadge(phase: BenchmarkPhase): {
+  readonly label: string;
+  readonly color: `#${string}`;
+} {
+  switch (phase) {
+    case "idle":
+      return { label: "READY", color: "#64748B" };
+    case "running_cases":
+      return { label: "RUNNING", color: "#3B82F6" };
+    case "grading":
+      return { label: "GRADING", color: "#8B5CF6" };
+    case "regrading":
+      return { label: "REGRADING", color: "#8B5CF6" };
+    case "completed":
+      return { label: "COMPLETED", color: "#10B981" };
+    case "completed_with_failures":
+      return { label: "PARTIAL", color: "#F59E0B" };
+    case "cancelled":
+      return { label: "PAUSED / SAVED", color: "#F59E0B" };
+    case "failed":
+      return { label: "FAILED", color: "#EF4444" };
+  }
+}
+
+function getRunStatusLabel(status: RunStatus): {
+  readonly text: string;
+  readonly color: `#${string}`;
+} {
+  switch (status) {
+    case "completed":
+      return { text: "已完成", color: "#10B981" };
+    case "completed_with_failures":
+      return { text: "部分完成", color: "#F59E0B" };
+    case "cancelled":
+      return { text: "已停止（有断点）", color: "#F59E0B" };
+    case "paused":
+      return { text: "已暂停（有断点）", color: "#F59E0B" };
+    case "failed":
+      return { text: "异常中断", color: "#EF4444" };
+    case "running":
+      return { text: "未正常结束", color: "#F59E0B" };
+    case "planned":
+      return { text: "待执行", color: "#64748B" };
+  }
+}
+
+function getTimelineTag(kind: BenchmarkTimelineEntry["kind"]): {
+  readonly tag: string;
+  readonly color: `#${string}`;
+} {
+  switch (kind) {
+    case "run_started":
+      return { tag: "START", color: "#3B82F6" };
+    case "unit_started":
+      return { tag: "UNIT", color: "#60A5FA" };
+    case "ttft":
+      return { tag: "TTFT", color: "#06B6D4" };
+    case "unit_completed":
+      return { tag: "DONE", color: "#10B981" };
+    case "retry_scheduled":
+      return { tag: "RETRY", color: "#F59E0B" };
+    case "checkpoint_saved":
+      return { tag: "CKPT", color: "#A855F7" };
+    case "grading_started":
+      return { tag: "GRADE", color: "#8B5CF6" };
+    case "grading_unit":
+      return { tag: "SCORE", color: "#8B5CF6" };
+    case "run_finished":
+      return { tag: "END", color: "#10B981" };
+    case "error":
+      return { tag: "ERR", color: "#EF4444" };
+  }
+}
+
+export default function BenchmarkWorkbenchScreen() {
+  const wb = useBenchmarkWorkbench();
+  const media = useMedia();
+  const isWide = media.md || media.lg;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!wb.isRunning) {
+        void wb.refreshWorkbench();
+      }
+    }, [wb.isRunning, wb.refreshWorkbench]),
+  );
+
+  const phaseBadge = getPhaseBadge(wb.liveSnapshot.phase);
+  const perf = wb.liveSnapshot.performance;
+  const includesAiq = wb.suiteMode === "aiq" || wb.suiteMode === "full";
+
+  const ttftDisplay =
+    wb.isRunning && wb.liveSnapshot.liveTtftMs !== null
+      ? `${wb.liveSnapshot.liveTtftMs} ms`
+      : formatNumber(perf?.ttftMs.mean, 0, "ms");
+  const ttftSub =
+    perf?.ttftMs.p95 !== null && perf?.ttftMs.p95 !== undefined
+      ? `P95 ${formatNumber(perf.ttftMs.p95, 0, "ms")} · n=${perf.ttftMs.sampleCount}`
+      : wb.isRunning && wb.liveSnapshot.liveTtftMs !== null
+        ? "当前题目实时首字延迟"
+        : "等待样本";
+
+  const throughputDisplay = formatNumber(
+    perf?.throughputTokensPerSecond.mean,
+    1,
+    "tok/s",
+  );
+  const throughputSub =
+    perf?.throughputTokensPerSecond.p95 !== null &&
+    perf?.throughputTokensPerSecond.p95 !== undefined
+      ? `P95 ${formatNumber(perf.throughputTokensPerSecond.p95, 1, "tok/s")} · n=${perf.throughputTokensPerSecond.sampleCount}`
+      : "仅计入可信可见输出 Token";
+
+  const latencyDisplay =
+    perf?.totalLatencyMs.mean !== null && perf?.totalLatencyMs.mean !== undefined
+      ? formatNumber(perf.totalLatencyMs.mean, 0, "ms")
+      : wb.isRunning && wb.liveSnapshot.liveElapsedMs !== null
+        ? `${wb.liveSnapshot.liveElapsedMs} ms`
+        : "--";
+  const latencySub =
+    perf?.totalLatencyMs.p95 !== null && perf?.totalLatencyMs.p95 !== undefined
+      ? `P95 ${formatNumber(perf.totalLatencyMs.p95, 0, "ms")} · n=${perf.totalLatencyMs.sampleCount}`
+      : wb.isRunning
+        ? "当前题目实时耗时"
+        : "等待样本";
+
+  const successDisplay = formatSuccessRate(perf?.successRate);
+  const successSub =
+    perf !== null
+      ? `${perf.successfulUnitCount}/${perf.eligibleTerminalUnitCount} 成功（排除 ${perf.excludedWarmupUnitCount} Warmup）`
+      : "终态逻辑单元成功率";
+
+  const streamDisplay = `${wb.liveSnapshot.visibleCharacterCount} chars`;
+  const streamSub = `${wb.liveSnapshot.receivedBytes} bytes 已接收`;
+
+  const currentStageText = (() => {
+    const snap = wb.liveSnapshot;
+    if (snap.phase === "idle") {
+      return `就绪 · 计划执行 ${wb.plannedLogicalUnits} 个逻辑单元（${wb.plannedCaseCount} 题 × ${wb.roundPreset} 轮）`;
+    }
+    if (snap.phase === "grading") {
+      return `AIQ 双轨判分中 · ${snap.gradingCompletedCount}/${Math.max(1, snap.gradingTotalCount)} 题`;
+    }
+    if (snap.phase === "regrading") {
+      return "正在执行仅重新判分（regrade_only · SHA-256 校验）...";
+    }
+    if (snap.currentCaseTitle) {
+      const dimTag = snap.currentDimension
+        ? ` · ${AIQ_DIMENSION_LABELS[snap.currentDimension]}`
+        : snap.currentCaseKind === "performance"
+          ? " · 性能基准"
+          : "";
+      return `第 ${snap.currentLogicalRound}/${snap.totalLogicalRounds} 轮 · ${snap.currentCaseTitle}${dimTag}`;
+    }
+    return `状态：${phaseBadge.label}`;
+  })();
+
+  const selectedSecretStatus =
+    wb.selectedProviderId !== null
+      ? wb.secretStatuses[wb.selectedProviderId]
+      : undefined;
+
+  return (
+    <ScrollView
+      flex={1}
+      backgroundColor="background"
+      contentContainerStyle={{
+        padding: 16,
+        alignItems: "center",
+        paddingBottom: 48,
+      }}
+    >
+      <YStack width="100%" maxWidth={1200} gap={16}>
+        {/* Top Header */}
+        <XStack
+          justifyContent="space-between"
+          alignItems={isWide ? "center" : "flex-start"}
+          flexDirection={isWide ? "row" : "column"}
+          gap={12}
+        >
+          <YStack gap={4}>
+            <Text fontSize={26} fontWeight="700" color="color">
+              性能跑分 &amp; AIQ 评测工作台
+            </Text>
+            <Text fontSize={13} color="color" opacity={0.75}>
+              题库 {wb.datasetSummary.datasetId} v{wb.datasetSummary.version} ·{" "}
+              {wb.datasetSummary.performanceCaseCount} 性能题（含{" "}
+              {wb.datasetSummary.warmupCaseCount} Warmup）+{" "}
+              {wb.datasetSummary.aiqCaseCount} 道 5 维 AIQ 题（
+              {wb.datasetSummary.objectiveCaseCount} 客观 +{" "}
+              {wb.datasetSummary.judgeCaseCount} 开放裁判）
+            </Text>
+          </YStack>
+          <XStack gap={8} flexWrap="wrap">
+            <Link href="/providers" asChild>
+              <Button paddingVertical={8} paddingHorizontal={12} height="auto" backgroundColor="backgroundHover" borderWidth={1} borderColor="borderColor">
+                <Text color="color" fontSize={13} fontWeight="600">
+                  模型配置
+                </Text>
+              </Button>
+            </Link>
+            <Link href="/reports" asChild>
+              <Button paddingVertical={8} paddingHorizontal={12} height="auto" backgroundColor="backgroundHover" borderWidth={1} borderColor="borderColor">
+                <Text color="color" fontSize={13} fontWeight="600">
+                  评测报告
+                </Text>
+              </Button>
+            </Link>
+          </XStack>
+        </XStack>
+
+        {/* Notice banner */}
+        {wb.notice !== null && (
+          <XStack
+            padding={12}
+            borderRadius={10}
+            borderWidth={1}
+            borderColor="#3B82F6"
+            backgroundColor="backgroundHover"
+            justifyContent="space-between"
+            alignItems="center"
+            gap={12}
+          >
+            <Text fontSize={13} color="color" flex={1}>
+              {wb.notice}
+            </Text>
+            <Button paddingVertical={6} paddingHorizontal={10} height="auto" onPress={wb.clearNotice}>
+              <Text fontSize={12} color="color">
+                关闭
+              </Text>
+            </Button>
+          </XStack>
+        )}
+
+        {/* Main 2-column responsive layout */}
+        <XStack
+          flexDirection={isWide ? "row" : "column"}
+          gap={16}
+          alignItems="flex-start"
+        >
+          {/* LEFT COLUMN: Configuration + Judge Consent + Recoverable Runs */}
+          <YStack flex={isWide ? 5 : 1} width="100%" gap={16}>
+            {/* 1. Target Model & Suite Config Card */}
+            <YStack
+              padding={16}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="borderColor"
+              backgroundColor="backgroundHover"
+              gap={14}
+            >
+              <Text fontSize={16} fontWeight="700" color="color">
+                1. 跑分配置
+              </Text>
+
+              {/* Target Provider Selector */}
+              <YStack gap={8}>
+                <XStack justifyContent="space-between" alignItems="center">
+                  <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
+                    被测模型 (Target Provider)
+                  </Text>
+                  <Button
+                    paddingVertical={6}
+                    paddingHorizontal={10}
+                    height="auto"
+                    disabled={wb.isRunning}
+                    onPress={() => {
+                      void wb.refreshWorkbench();
+                    }}
+                  >
+                    <Text fontSize={12} color="color">
+                      刷新列表
+                    </Text>
+                  </Button>
+                </XStack>
+
+                {wb.loading ? (
+                  <Text fontSize={13} color="color" opacity={0.7}>
+                    正在加载已配置模型...
+                  </Text>
+                ) : wb.providers.length === 0 ? (
+                  <YStack
+                    padding={14}
+                    borderRadius={10}
+                    borderWidth={1}
+                    borderColor="#F59E0B"
+                    backgroundColor="background"
+                    gap={10}
+                  >
+                    <Text fontSize={13} fontWeight="600" color="#F59E0B">
+                      尚未配置任何模型接口
+                    </Text>
+                    <Text fontSize={12} color="color" opacity={0.8}>
+                      请先前往模型配置页添加 OpenAI / Claude / Gemini / DeepSeek 或
+                      OpenAI-Compatible 接口，并填写 API Key。
+                    </Text>
+                    <Link href="/providers" asChild>
+                      <Button
+                        alignSelf="flex-start"
+                        backgroundColor="accentBackground"
+                      >
+                        <Text color="accentColor" fontWeight="600" fontSize={13}>
+                          前往模型配置页 →
+                        </Text>
+                      </Button>
+                    </Link>
+                  </YStack>
+                ) : (
+                  <YStack gap={8}>
+                    {wb.providers.map((provider) => {
+                      const active = provider.id === wb.selectedProviderId;
+                      const sec = wb.secretStatuses[provider.id];
+                      const missingKey = sec !== undefined && !sec.hasApiKey;
+                      return (
+                        <Button
+                          key={provider.id}
+                          disabled={wb.isRunning}
+                          onPress={() => wb.setSelectedProviderId(provider.id)}
+                          justifyContent="flex-start"
+                          height="auto"
+                          padding={12}
+                          borderRadius={10}
+                          borderWidth={active ? 2 : 1}
+                          borderColor={
+                            active ? "accentBackground" : "borderColor"
+                          }
+                          backgroundColor={
+                            active ? "backgroundPress" : "background"
+                          }
+                        >
+                          <YStack flex={1} gap={2} alignItems="flex-start">
+                            <XStack
+                              width="100%"
+                              justifyContent="space-between"
+                              alignItems="center"
+                              gap={8}
+                            >
+                              <Text fontSize={14} fontWeight="700" color="color">
+                                {provider.displayName}
+                              </Text>
+                              <Text
+                                fontSize={11}
+                                fontWeight="700"
+                                color={missingKey ? "#EF4444" : "#10B981"}
+                              >
+                                {missingKey ? "缺少 Key" : "Key 就绪"}
+                              </Text>
+                            </XStack>
+                            <Text fontSize={12} color="color" opacity={0.75}>
+                              {formatProviderSubtitle(provider)}
+                            </Text>
+                          </YStack>
+                        </Button>
+                      );
+                    })}
+                    {selectedSecretStatus && !selectedSecretStatus.hasApiKey && (
+                      <XStack
+                        padding={10}
+                        borderRadius={8}
+                        borderWidth={1}
+                        borderColor="#F59E0B"
+                        backgroundColor="background"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        gap={8}
+                      >
+                        <Text fontSize={12} color="#F59E0B" flex={1}>
+                          当前所选模型未检测到 API Key（Web 端刷新会清空内存密钥）。
+                        </Text>
+                        <Link href="/providers" asChild>
+                          <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
+                            <Text fontSize={12} color="accentColor" fontWeight="600">
+                              去重填
+                            </Text>
+                          </Button>
+                        </Link>
+                      </XStack>
+                    )}
+                  </YStack>
+                )}
+              </YStack>
+
+              {/* Suite Mode Selector */}
+              <YStack gap={8}>
+                <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
+                  评测模式 (Suite Mode)
+                </Text>
+                <XStack gap={8} flexWrap="wrap">
+                  {SUITE_OPTIONS.map((opt) => {
+                    const active = wb.suiteMode === opt.id;
+                    return (
+                      <Button
+                        key={opt.id}
+                        flex={1}
+                        minWidth={110}
+                        height="auto"
+                        paddingVertical={10}
+                        paddingHorizontal={10}
+                        disabled={wb.isRunning}
+                        onPress={() => wb.setSuiteMode(opt.id)}
+                        borderRadius={10}
+                        borderWidth={active ? 2 : 1}
+                        borderColor={active ? "accentBackground" : "borderColor"}
+                        backgroundColor={
+                          active ? "backgroundPress" : "background"
+                        }
+                      >
+                        <YStack alignItems="center" gap={2}>
+                          <Text fontSize={13} fontWeight="700" color="color">
+                            {opt.label}
+                          </Text>
+                          <Text fontSize={11} color="color" opacity={0.7}>
+                            {opt.subtitle}
+                          </Text>
+                        </YStack>
+                      </Button>
+                    );
+                  })}
+                </XStack>
+              </YStack>
+
+              {/* Round Mode Selector */}
+              <YStack gap={8}>
+                <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
+                  轮次模式 (Rounds &amp; P95)
+                </Text>
+                <XStack gap={8} flexWrap="wrap">
+                  {ROUND_OPTIONS.map((opt) => {
+                    const active = wb.roundPreset === opt.preset;
+                    return (
+                      <Button
+                        key={opt.preset}
+                        flex={1}
+                        minWidth={100}
+                        height="auto"
+                        paddingVertical={10}
+                        paddingHorizontal={8}
+                        disabled={wb.isRunning}
+                        onPress={() => wb.setRoundPreset(opt.preset)}
+                        borderRadius={10}
+                        borderWidth={active ? 2 : 1}
+                        borderColor={active ? "accentBackground" : "borderColor"}
+                        backgroundColor={
+                          active ? "backgroundPress" : "background"
+                        }
+                      >
+                        <YStack alignItems="center" gap={2}>
+                          <Text fontSize={13} fontWeight="700" color="color">
+                            {opt.label}
+                          </Text>
+                          <Text fontSize={11} color="color" opacity={0.7}>
+                            {opt.subtitle}
+                          </Text>
+                        </YStack>
+                      </Button>
+                    );
+                  })}
+                </XStack>
+                <Text fontSize={12} color="color" opacity={0.7}>
+                  本次计划：{wb.plannedCaseCount} 道题 × {wb.roundPreset} 轮 ={" "}
+                  {wb.plannedLogicalUnits} 个逻辑单元（Warmup 题自动排除 P95 聚合）
+                </Text>
+              </YStack>
+            </YStack>
+
+            {/* 2. LLM-as-a-Judge Configuration & Explicit Consent Card */}
+            <YStack
+              padding={16}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor={wb.effectiveJudgeConsent ? "#10B981" : "borderColor"}
+              backgroundColor="backgroundHover"
+              gap={12}
+            >
+              <XStack justifyContent="space-between" alignItems="center" gap={8}>
+                <Text fontSize={16} fontWeight="700" color="color">
+                  2. LLM-as-a-Judge 裁判与显式授权
+                </Text>
+                <Text
+                  fontSize={11}
+                  fontWeight="700"
+                  color={
+                    wb.effectiveJudgeConsent
+                      ? "#10B981"
+                      : wb.skipJudgeOpenCases
+                        ? "#64748B"
+                        : "#F59E0B"
+                  }
+                >
+                  {wb.effectiveJudgeConsent
+                    ? "已显式授权"
+                    : wb.skipJudgeOpenCases
+                      ? "仅客观题"
+                      : "未授权（开放题将跳过）"}
+                </Text>
+              </XStack>
+
+              <XStack gap={8} flexWrap="wrap">
+                <Button
+                  flex={1}
+                  minWidth={130}
+                  disabled={wb.isRunning}
+                  onPress={() => wb.setSkipJudgeOpenCases(false)}
+                  borderRadius={10}
+                  borderWidth={!wb.skipJudgeOpenCases ? 2 : 1}
+                  borderColor={
+                    !wb.skipJudgeOpenCases ? "accentBackground" : "borderColor"
+                  }
+                  backgroundColor={
+                    !wb.skipJudgeOpenCases ? "backgroundPress" : "background"
+                  }
+                >
+                  <Text fontSize={12} fontWeight="600" color="color">
+                    启用裁判模型打分
+                  </Text>
+                </Button>
+                <Button
+                  flex={1}
+                  minWidth={130}
+                  disabled={wb.isRunning}
+                  onPress={() => wb.setSkipJudgeOpenCases(true)}
+                  borderRadius={10}
+                  borderWidth={wb.skipJudgeOpenCases ? 2 : 1}
+                  borderColor={
+                    wb.skipJudgeOpenCases ? "accentBackground" : "borderColor"
+                  }
+                  backgroundColor={
+                    wb.skipJudgeOpenCases ? "backgroundPress" : "background"
+                  }
+                >
+                  <Text fontSize={12} fontWeight="600" color="color">
+                    跳过开放题裁判（仅跑客观题）
+                  </Text>
+                </Button>
+              </XStack>
+
+              {!wb.skipJudgeOpenCases ? (
+                <YStack gap={10}>
+                  <Text fontSize={12} fontWeight="600" color="color" opacity={0.85}>
+                    选择裁判模型 (Judge Provider)
+                  </Text>
+                  {wb.providers.length === 0 ? (
+                    <Text fontSize={12} color="color" opacity={0.7}>
+                      请先添加至少一个模型配置作为裁判模型。
+                    </Text>
+                  ) : (
+                    <XStack gap={8} flexWrap="wrap">
+                      {wb.providers.map((p) => {
+                        const active = p.id === wb.judgeProviderId;
+                        return (
+                          <Button
+                            key={p.id}
+                            paddingVertical={8}
+                            paddingHorizontal={12}
+                            height="auto"
+                            disabled={wb.isRunning}
+                            onPress={() => wb.setJudgeProviderId(p.id)}
+                            borderRadius={8}
+                            borderWidth={active ? 2 : 1}
+                            borderColor={
+                              active ? "accentBackground" : "borderColor"
+                            }
+                            backgroundColor={
+                              active ? "backgroundPress" : "background"
+                            }
+                          >
+                            <Text fontSize={12} fontWeight="600" color="color">
+                              {p.displayName}
+                            </Text>
+                          </Button>
+                        );
+                      })}
+                    </XStack>
+                  )}
+
+                  {/* Disclosure & Explicit Consent Checkbox */}
+                  <YStack
+                    padding={12}
+                    borderRadius={10}
+                    borderWidth={1}
+                    borderColor={
+                      wb.effectiveJudgeConsent ? "#10B981" : "#F59E0B"
+                    }
+                    backgroundColor="background"
+                    gap={10}
+                  >
+                    <Text fontSize={12} color="color" lineHeight={18}>
+                      数据披露：启用裁判后，将把开放题题目与被测模型回答发送至所选裁判
+                      Provider（
+                      {wb.judgeProvider
+                        ? wb.judgeProvider.displayName
+                        : "未选择"}
+                      ），固定 temperature=0 按评分细则打分；绝不传输任何 API
+                      Key。
+                    </Text>
+                    <Button
+                      disabled={wb.isRunning || wb.judgeProvider === null}
+                      onPress={() =>
+                        wb.setJudgeConsentGranted(!wb.judgeConsentGranted)
+                      }
+                      justifyContent="flex-start"
+                      height="auto"
+                      padding={10}
+                      borderRadius={8}
+                      borderWidth={1}
+                      borderColor={
+                        wb.judgeConsentGranted ? "#10B981" : "borderColor"
+                      }
+                      backgroundColor={
+                        wb.judgeConsentGranted
+                          ? "backgroundPress"
+                          : "backgroundHover"
+                      }
+                    >
+                      <XStack gap={10} alignItems="center" flex={1}>
+                        <YStack
+                          width={20}
+                          height={20}
+                          borderRadius={4}
+                          borderWidth={2}
+                          borderColor={
+                            wb.judgeConsentGranted ? "#10B981" : "borderColor"
+                          }
+                          backgroundColor={
+                            wb.judgeConsentGranted ? "#10B981" : "transparent"
+                          }
+                          alignItems="center"
+                          justifyContent="center"
+                        >
+                          <Text
+                            fontSize={12}
+                            fontWeight="700"
+                            color="#FFFFFF"
+                          >
+                            {wb.judgeConsentGranted ? "✓" : ""}
+                          </Text>
+                        </YStack>
+                        <Text
+                          fontSize={12}
+                          fontWeight="600"
+                          color="color"
+                          flex={1}
+                        >
+                          我已知悉并明确同意将题目与模型回答发送至所选裁判模型打分
+                        </Text>
+                      </XStack>
+                    </Button>
+                    {!wb.judgeConsentGranted && includesAiq && (
+                      <Text fontSize={11} color="#F59E0B">
+                        未勾选授权时，开放题将自动标记为 skipped /
+                        judge_consent_missing，AIQ 总分暂不出分；后续可随时使用“仅重新判分”补充裁判。
+                      </Text>
+                    )}
+                  </YStack>
+                </YStack>
+              ) : (
+                <Text fontSize={12} color="color" opacity={0.75}>
+                  已选择跳过开放题裁判：本次评测不会向任何 Judge Provider
+                  发送请求，开放题将走 Core 的 skipped / judge_consent_missing。
+                </Text>
+              )}
+
+              {/* Primary Launch / Stop Controls */}
+              <XStack gap={10} paddingTop={4}>
+                <Button
+                  flex={1}
+                  paddingVertical={12}
+                  paddingHorizontal={16}
+                  height="auto"
+                  disabled={wb.isRunning || wb.selectedProvider === null}
+                  onPress={() => {
+                    void wb.startBenchmark();
+                  }}
+                  backgroundColor="accentBackground"
+                  opacity={
+                    wb.isRunning || wb.selectedProvider === null ? 0.5 : 1
+                  }
+                >
+                  <Text fontSize={15} fontWeight="700" color="accentColor">
+                    {wb.isRunning ? "跑分执行中..." : "开始跑分"}
+                  </Text>
+                </Button>
+                {wb.isRunning && (
+                  <Button
+                    paddingVertical={12}
+                    paddingHorizontal={14}
+                    height="auto"
+                    onPress={wb.stopAndSaveCheckpoint}
+                    backgroundColor="#EF4444"
+                  >
+                    <Text fontSize={14} fontWeight="700" color="#FFFFFF">
+                      停止并保存断点
+                    </Text>
+                  </Button>
+                )}
+              </XStack>
+            </YStack>
+
+            {/* 3. Recoverable Checkpoints & Regrade-Only Panel */}
+            <YStack
+              padding={16}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="borderColor"
+              backgroundColor="backgroundHover"
+              gap={12}
+            >
+              <XStack justifyContent="space-between" alignItems="center">
+                <Text fontSize={16} fontWeight="700" color="color">
+                  3. 断点续测与仅重新判分
+                </Text>
+                <Text fontSize={12} color="color" opacity={0.7}>
+                  {wb.recoverableRuns.length} 条可恢复记录
+                </Text>
+              </XStack>
+
+              {wb.recoverableRuns.length === 0 ? (
+                <Text fontSize={12} color="color" opacity={0.7}>
+                  暂无未完成断点或待重判的本地记录。运行中点击“停止并保存断点”，或未授权裁判完成
+                  AIQ 评测后，对应记录会自动出现在此处。
+                </Text>
+              ) : (
+                <YStack gap={10}>
+                  {wb.recoverableRuns.map((item) => {
+                    const statusMeta = getRunStatusLabel(item.run.status);
+                    return (
+                      <YStack
+                        key={item.run.runId}
+                        padding={12}
+                        borderRadius={10}
+                        borderWidth={1}
+                        borderColor="borderColor"
+                        backgroundColor="background"
+                        gap={8}
+                      >
+                        <XStack
+                          justifyContent="space-between"
+                          alignItems="center"
+                          gap={8}
+                        >
+                          <Text
+                            fontSize={13}
+                            fontWeight="700"
+                            color="color"
+                            flex={1}
+                          >
+                            {item.run.plan.provider.displayName} (
+                            {item.run.plan.provider.model})
+                          </Text>
+                          <Text
+                            fontSize={11}
+                            fontWeight="700"
+                            color={statusMeta.color}
+                          >
+                            {statusMeta.text}
+                          </Text>
+                        </XStack>
+                        <Text fontSize={12} color="color" opacity={0.8}>
+                          {item.reasonSummary}
+                        </Text>
+                        <Text fontSize={11} color="color" opacity={0.6}>
+                          Run ID: {item.run.runId} · 进度 {item.completedUnits}/
+                          {item.totalUnits} · 开始于{" "}
+                          {formatShortTime(item.run.startedAt)}
+                        </Text>
+
+                        <XStack gap={8} flexWrap="wrap" paddingTop={2}>
+                          {item.canContinuePending && (
+                            <Button
+                              paddingVertical={8}
+                              paddingHorizontal={12}
+                              height="auto"
+                              disabled={wb.isRunning}
+                              onPress={() => {
+                                void wb.continueFromCheckpoint(item.run.runId);
+                              }}
+                              backgroundColor="accentBackground"
+                            >
+                              <Text
+                                fontSize={12}
+                                fontWeight="700"
+                                color="accentColor"
+                              >
+                                从断点续测 (continue_pending)
+                              </Text>
+                            </Button>
+                          )}
+                          {item.canRegradeOnly && (
+                            <Button
+                              paddingVertical={8}
+                              paddingHorizontal={12}
+                              height="auto"
+                              disabled={wb.isRunning}
+                              onPress={() => {
+                                void wb.regradeRun(item.run.runId);
+                              }}
+                              backgroundColor="#7C3AED"
+                            >
+                              <Text
+                                fontSize={12}
+                                fontWeight="700"
+                                color="#FFFFFF"
+                              >
+                                仅重新判分 (regrade_only)
+                              </Text>
+                            </Button>
+                          )}
+                          <Link href={buildReportHref(item.run.runId)} asChild>
+                            <Button
+                              paddingVertical={8}
+                              paddingHorizontal={12}
+                              height="auto"
+                              backgroundColor="backgroundHover"
+                              borderWidth={1}
+                              borderColor="borderColor"
+                            >
+                              <Text fontSize={12} color="color" fontWeight="600">
+                                查看报告
+                              </Text>
+                            </Button>
+                          </Link>
+                          <Button
+                            paddingVertical={8}
+                            paddingHorizontal={12}
+                            height="auto"
+                            disabled={wb.isRunning}
+                            onPress={() => {
+                              void wb.discardRun(item.run.runId);
+                            }}
+                            backgroundColor="backgroundHover"
+                            borderWidth={1}
+                            borderColor="#EF4444"
+                          >
+                            <Text fontSize={12} color="#EF4444" fontWeight="600">
+                              丢弃断点
+                            </Text>
+                          </Button>
+                        </XStack>
+                      </YStack>
+                    );
+                  })}
+                </YStack>
+              )}
+            </YStack>
+          </YStack>
+
+          {/* RIGHT COLUMN: Live Hardware-Style Telemetry Dashboard + Timeline + Completion Summary */}
+          <YStack flex={isWide ? 7 : 1} width="100%" gap={16}>
+            {/* Live Telemetry Header & Progress Bar */}
+            <YStack
+              padding={16}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="borderColor"
+              backgroundColor="backgroundHover"
+              gap={14}
+            >
+              <XStack justifyContent="space-between" alignItems="center" gap={8}>
+                <YStack gap={2} flex={1}>
+                  <Text fontSize={16} fontWeight="700" color="color">
+                    实时跑分遥测仪表盘
+                  </Text>
+                  <Text fontSize={12} color="color" opacity={0.8}>
+                    {currentStageText}
+                  </Text>
+                </YStack>
+                <YStack
+                  paddingHorizontal={10}
+                  paddingVertical={4}
+                  borderRadius={999}
+                  backgroundColor={phaseBadge.color}
+                >
+                  <Text fontSize={11} fontWeight="700" color="#FFFFFF">
+                    {phaseBadge.label}
+                  </Text>
+                </YStack>
+              </XStack>
+
+              {/* Progress Bar */}
+              <YStack gap={6}>
+                <XStack justifyContent="space-between" alignItems="center">
+                  <Text fontSize={12} fontWeight="600" color="color" opacity={0.85}>
+                    完成进度：{wb.liveSnapshot.completedLogicalUnits} /{" "}
+                    {wb.liveSnapshot.totalLogicalUnits > 0
+                      ? wb.liveSnapshot.totalLogicalUnits
+                      : wb.plannedLogicalUnits}{" "}
+                    逻辑单元
+                  </Text>
+                  <Text fontSize={14} fontWeight="700" color="color">
+                    {wb.liveSnapshot.percentComplete}%
+                  </Text>
+                </XStack>
+                <YStack
+                  width="100%"
+                  height={12}
+                  borderRadius={999}
+                  backgroundColor="background"
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  overflow="hidden"
+                >
+                  <YStack
+                    height="100%"
+                    width={`${Math.max(0, Math.min(100, wb.liveSnapshot.percentComplete))}%`}
+                    backgroundColor={phaseBadge.color}
+                    borderRadius={999}
+                  />
+                </YStack>
+              </YStack>
+
+              {/* 5 Live Performance Cards */}
+              <XStack gap={10} flexWrap="wrap">
+                <YStack
+                  flex={1}
+                  minWidth={150}
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
+                    TTFT (首字延迟)
+                  </Text>
+                  <Text fontSize={20} fontWeight="700" color="color">
+                    {ttftDisplay}
+                  </Text>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {ttftSub}
+                  </Text>
+                </YStack>
+
+                <YStack
+                  flex={1}
+                  minWidth={150}
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
+                    Throughput (吞吐速率)
+                  </Text>
+                  <Text fontSize={20} fontWeight="700" color="color">
+                    {throughputDisplay}
+                  </Text>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {throughputSub}
+                  </Text>
+                </YStack>
+
+                <YStack
+                  flex={1}
+                  minWidth={150}
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
+                    Total Latency (总耗时)
+                  </Text>
+                  <Text fontSize={20} fontWeight="700" color="color">
+                    {latencyDisplay}
+                  </Text>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {latencySub}
+                  </Text>
+                </YStack>
+
+                <YStack
+                  flex={1}
+                  minWidth={150}
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
+                    Success Rate (成功率)
+                  </Text>
+                  <Text fontSize={20} fontWeight="700" color="color">
+                    {successDisplay}
+                  </Text>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {successSub}
+                  </Text>
+                </YStack>
+
+                <YStack
+                  flex={1}
+                  minWidth={150}
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="borderColor"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
+                    实时流式接收
+                  </Text>
+                  <Text fontSize={20} fontWeight="700" color="color">
+                    {streamDisplay}
+                  </Text>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {streamSub}
+                  </Text>
+                </YStack>
+              </XStack>
+
+              {/* 429 / Retry Backoff Banner */}
+              {wb.liveSnapshot.retryNotice !== null && (
+                <YStack
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="#F59E0B"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  <Text fontSize={13} fontWeight="700" color="#F59E0B">
+                    限流 / 异常退避等待中 ({wb.liveSnapshot.retryNotice.errorCode})
+                  </Text>
+                  <Text fontSize={12} color="color" opacity={0.85}>
+                    题目「{wb.liveSnapshot.retryNotice.caseTitle}」将在约{" "}
+                    {Math.max(
+                      1,
+                      Math.ceil(wb.liveSnapshot.retryNotice.delayMs / 1000),
+                    )}{" "}
+                    秒后自动发起第 #{wb.liveSnapshot.retryNotice.nextAttempt}{" "}
+                    次尝试。
+                  </Text>
+                </YStack>
+              )}
+
+              {/* Structured Error Diagnostic Banner */}
+              {wb.activeError !== null && (
+                <YStack
+                  padding={12}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="#EF4444"
+                  backgroundColor="background"
+                  gap={6}
+                >
+                  <XStack
+                    justifyContent="space-between"
+                    alignItems="center"
+                    gap={8}
+                  >
+                    <Text fontSize={13} fontWeight="700" color="#EF4444" flex={1}>
+                      {wb.activeError.headline}
+                    </Text>
+                    {wb.activeError.suggestedRoute === "/providers" && (
+                      <Link href="/providers" asChild>
+                        <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
+                          <Text fontSize={11} fontWeight="700" color="accentColor">
+                            前往模型配置页
+                          </Text>
+                        </Button>
+                      </Link>
+                    )}
+                  </XStack>
+                  <Text fontSize={12} color="color" opacity={0.85}>
+                    {wb.activeError.detail}
+                  </Text>
+                  <Text fontSize={12} color="#F59E0B">
+                    处理建议：{wb.activeError.actionHint}
+                  </Text>
+                </YStack>
+              )}
+            </YStack>
+
+            {/* Completion Summary Card */}
+            {wb.lastCompletedRun !== null && !wb.isRunning && (
+              <YStack
+                padding={16}
+                borderRadius={14}
+                borderWidth={2}
+                borderColor={
+                  wb.lastCompletedRun.status === "completed"
+                    ? "#10B981"
+                    : "#F59E0B"
+                }
+                backgroundColor="backgroundHover"
+                gap={12}
+              >
+                <XStack
+                  justifyContent="space-between"
+                  alignItems="center"
+                  flexWrap="wrap"
+                  gap={8}
+                >
+                  <YStack gap={2}>
+                    <Text fontSize={16} fontWeight="700" color="color">
+                      最近跑分摘要 · {wb.lastCompletedRun.plan.provider.displayName}
+                    </Text>
+                    <Text fontSize={12} color="color" opacity={0.75}>
+                      Run ID: {wb.lastCompletedRun.runId} · 状态：
+                      {getRunStatusLabel(wb.lastCompletedRun.status).text}
+                    </Text>
+                  </YStack>
+                  {wb.lastCompletedReportHref !== null && (
+                    <Link href={wb.lastCompletedReportHref} asChild>
+                      <Button backgroundColor="accentBackground">
+                        <Text fontSize={13} fontWeight="700" color="accentColor">
+                          查看详细评测报告 →
+                        </Text>
+                      </Button>
+                    </Link>
+                  )}
+                </XStack>
+
+                <XStack gap={10} flexWrap="wrap">
+                  <YStack
+                    flex={1}
+                    minWidth={140}
+                    padding={10}
+                    borderRadius={10}
+                    backgroundColor="background"
+                    borderWidth={1}
+                    borderColor="borderColor"
+                    gap={2}
+                  >
+                    <Text fontSize={11} color="color" opacity={0.7}>
+                      TTFT Mean / P95
+                    </Text>
+                    <Text fontSize={15} fontWeight="700" color="color">
+                      {formatNumber(
+                        wb.lastCompletedRun.performance.ttftMs.mean,
+                        0,
+                        "ms",
+                      )}{" "}
+                      /{" "}
+                      {formatNumber(
+                        wb.lastCompletedRun.performance.ttftMs.p95,
+                        0,
+                        "ms",
+                      )}
+                    </Text>
+                  </YStack>
+
+                  <YStack
+                    flex={1}
+                    minWidth={140}
+                    padding={10}
+                    borderRadius={10}
+                    backgroundColor="background"
+                    borderWidth={1}
+                    borderColor="borderColor"
+                    gap={2}
+                  >
+                    <Text fontSize={11} color="color" opacity={0.7}>
+                      Throughput Mean / P95
+                    </Text>
+                    <Text fontSize={15} fontWeight="700" color="color">
+                      {formatNumber(
+                        wb.lastCompletedRun.performance
+                          .throughputTokensPerSecond.mean,
+                        1,
+                        "tok/s",
+                      )}{" "}
+                      /{" "}
+                      {formatNumber(
+                        wb.lastCompletedRun.performance
+                          .throughputTokensPerSecond.p95,
+                        1,
+                        "tok/s",
+                      )}
+                    </Text>
+                  </YStack>
+
+                  {wb.lastCompletedRun.aiqScore !== undefined && (
+                    <YStack
+                      flex={1}
+                      minWidth={160}
+                      padding={10}
+                      borderRadius={10}
+                      backgroundColor="background"
+                      borderWidth={1}
+                      borderColor="borderColor"
+                      gap={2}
+                    >
+                      <Text fontSize={11} color="color" opacity={0.7}>
+                        AIQ 总分 ({wb.lastCompletedRun.aiqScore.algorithmVersion})
+                      </Text>
+                      <Text
+                        fontSize={18}
+                        fontWeight="700"
+                        color={
+                          wb.lastCompletedRun.aiqScore.eligible
+                            ? "#10B981"
+                            : "#F59E0B"
+                        }
+                      >
+                        {wb.lastCompletedRun.aiqScore.eligible &&
+                        wb.lastCompletedRun.aiqScore.totalAIQ !== null
+                          ? `${wb.lastCompletedRun.aiqScore.totalAIQ} / 100`
+                          : "暂不出总分 (Ineligible)"}
+                      </Text>
+                      {!wb.lastCompletedRun.aiqScore.eligible && (
+                        <Text fontSize={11} color="#F59E0B">
+                          缺失维度：
+                          {wb.lastCompletedRun.aiqScore.missingDimensions
+                            .map((d) => AIQ_DIMENSION_LABELS[d])
+                            .join("、")}
+                        </Text>
+                      )}
+                    </YStack>
+                  )}
+                </XStack>
+              </YStack>
+            )}
+
+            {/* Live Structured Event Timeline (last 8 events) */}
+            <YStack
+              padding={16}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="borderColor"
+              backgroundColor="backgroundHover"
+              gap={10}
+            >
+              <XStack justifyContent="space-between" alignItems="center">
+                <Text fontSize={16} fontWeight="700" color="color">
+                  实时结构化事件时间线
+                </Text>
+                <Text fontSize={11} color="color" opacity={0.65}>
+                  最近 8 条 · 不含密钥与原文片段
+                </Text>
+              </XStack>
+
+              {wb.liveSnapshot.timeline.length === 0 ? (
+                <Text fontSize={12} color="color" opacity={0.65}>
+                  点击“开始跑分”后，此处将实时记录启动、首字响应 (TTFT)、单题完成、429
+                  退避计划、Checkpoint 落盘与判分事件。
+                </Text>
+              ) : (
+                <YStack gap={6}>
+                  {wb.liveSnapshot.timeline.map((ev) => {
+                    const tag = getTimelineTag(ev.kind);
+                    return (
+                      <XStack
+                        key={ev.id}
+                        paddingVertical={8}
+                        paddingHorizontal={10}
+                        borderRadius={8}
+                        backgroundColor="background"
+                        borderWidth={1}
+                        borderColor="borderColor"
+                        alignItems="center"
+                        gap={8}
+                      >
+                        <Text
+                          fontSize={11}
+                          color="color"
+                          opacity={0.55}
+                          width={58}
+                        >
+                          {formatShortTime(ev.at)}
+                        </Text>
+                        <YStack
+                          paddingHorizontal={6}
+                          paddingVertical={2}
+                          borderRadius={4}
+                          backgroundColor={tag.color}
+                          minWidth={48}
+                          alignItems="center"
+                        >
+                          <Text fontSize={10} fontWeight="700" color="#FFFFFF">
+                            {tag.tag}
+                          </Text>
+                        </YStack>
+                        <YStack flex={1} gap={1}>
+                          <Text fontSize={12} fontWeight="700" color="color">
+                            {ev.label}
+                          </Text>
+                          <Text fontSize={11} color="color" opacity={0.8}>
+                            {ev.detail}
+                          </Text>
+                        </YStack>
+                      </XStack>
+                    );
+                  })}
+                </YStack>
+              )}
+            </YStack>
+          </YStack>
+        </XStack>
+      </YStack>
+    </ScrollView>
+  );
+}

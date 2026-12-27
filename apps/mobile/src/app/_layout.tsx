@@ -96,6 +96,10 @@ function RootLayoutContent() {
               name="providers/index"
               options={{ title: "模型与接口配置" }}
             />
+            <Stack.Screen
+              name="benchmark/index"
+              options={{ title: "Benchmark" }}
+            />
             <Stack.Screen name="reports/index" options={{ title: "Reports" }} />
           </Stack>
         </Theme>
