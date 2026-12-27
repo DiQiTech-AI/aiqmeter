@@ -1,7 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { TamaguiProvider, Theme } from "tamagui";
+import { CoreRuntimeProvider, useCoreRuntime } from "@/services";
 import tamaguiConfig from "../tamagui.config";
 
 export type AppThemeName = "dark" | "light";
@@ -22,16 +30,50 @@ export function useThemeMode(): ThemeModeContextValue {
   return ctx;
 }
 
-export default function RootLayout() {
-  const [themeName, setThemeName] = useState<AppThemeName>("dark");
+function RootLayoutContent() {
+  const runtime = useCoreRuntime();
+  const [themeName, setThemeNameState] = useState<AppThemeName>("dark");
+
+  useEffect(() => {
+    let active = true;
+    void runtime.prefs
+      .getTheme()
+      .then((persisted) => {
+        if (active) {
+          setThemeNameState(persisted);
+        }
+      })
+      .catch(() => {
+        // Keep default dark theme on storage failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [runtime]);
+
+  const setThemeName = useCallback(
+    (mode: AppThemeName) => {
+      setThemeNameState(mode);
+      void runtime.prefs.setTheme(mode).catch(() => {
+        // Non-fatal persistence error
+      });
+    },
+    [runtime],
+  );
 
   const toggleTheme = useCallback(() => {
-    setThemeName((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
+    setThemeNameState((prev) => {
+      const next: AppThemeName = prev === "dark" ? "light" : "dark";
+      void runtime.prefs.setTheme(next).catch(() => {
+        // Non-fatal persistence error
+      });
+      return next;
+    });
+  }, [runtime]);
 
   const contextValue = useMemo<ThemeModeContextValue>(
     () => ({ themeName, toggleTheme, setThemeName }),
-    [themeName, toggleTheme],
+    [themeName, toggleTheme, setThemeName],
   );
 
   const headerBackgroundColor = themeName === "dark" ? "#0B1020" : "#F8FAFC";
@@ -50,10 +92,22 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="index" options={{ title: "AIQMeter" }} />
+            <Stack.Screen
+              name="providers/index"
+              options={{ title: "模型与接口配置" }}
+            />
             <Stack.Screen name="reports/index" options={{ title: "Reports" }} />
           </Stack>
         </Theme>
       </TamaguiProvider>
     </ThemeModeContext.Provider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <CoreRuntimeProvider>
+      <RootLayoutContent />
+    </CoreRuntimeProvider>
   );
 }
