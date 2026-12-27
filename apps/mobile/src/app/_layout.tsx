@@ -101,6 +101,7 @@ function RootLayoutContent() {
               options={{ title: "Benchmark" }}
             />
             <Stack.Screen name="reports/index" options={{ title: "Reports" }} />
+            <Stack.Screen name="compare/index" options={{ title: "Compare" }} />
           </Stack>
         </Theme>
       </TamaguiProvider>
