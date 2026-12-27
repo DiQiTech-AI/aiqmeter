@@ -331,7 +331,7 @@ export default function CompareScreen() {
             color="color"
             opacity={0.78}
             textAlign="center"
-            lineHeight={21}
+            lineHeight="21px"
           >
             当前本地共有 {runs.length} 条历史运行记录。完成至少两次评测后，即可在此按 ADR-002 公平可比性规则叠加 5 维雷达图与性能柱状图。
           </Text>

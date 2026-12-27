@@ -89,6 +89,7 @@ function RootLayoutContent() {
               headerStyle: { backgroundColor: headerBackgroundColor },
               headerTintColor,
               contentStyle: { backgroundColor: headerBackgroundColor },
+              statusBarStyle: themeName === "dark" ? "light" : "dark",
             }}
           >
             <Stack.Screen name="index" options={{ title: "AIQMeter" }} />

@@ -388,7 +388,7 @@ export default function ReportsScreen() {
             color="color"
             opacity={0.78}
             textAlign="center"
-            lineHeight={21}
+            lineHeight="21px"
           >
             完成首次性能或 AIQ 智商跑分后，系统将自动在本地保存完整的 AIQ 仪表盘、5 维能力雷达、性能指标与逐题答题判分证据。
           </Text>
@@ -1150,7 +1150,7 @@ export default function ReportsScreen() {
                                   fontSize={12}
                                   color="color"
                                   opacity={0.9}
-                                  lineHeight={18}
+                                  lineHeight="18px"
                                 >
                                   {finalAtt.output?.text &&
                                   finalAtt.output.text.length > 0

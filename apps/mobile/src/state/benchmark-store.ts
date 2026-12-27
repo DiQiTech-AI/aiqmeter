@@ -33,6 +33,8 @@ import {
   type ProviderSecretStatus,
 } from "@/services";
 
+export type ReportHref = `/reports?runId=${string}`;
+
 export interface BenchmarkWorkbenchState {
   readonly loading: boolean;
   readonly providers: readonly Provider[];
@@ -55,7 +57,7 @@ export interface BenchmarkWorkbenchState {
   readonly isRunning: boolean;
   readonly liveSnapshot: LiveBenchmarkSnapshot;
   readonly lastCompletedRun: RunResult | null;
-  readonly lastCompletedReportHref: string | null;
+  readonly lastCompletedReportHref: ReportHref | null;
   readonly recoverableRuns: readonly RecoverableRunItem[];
   readonly activeError: BenchmarkErrorDiagnostic | null;
   readonly notice: string | null;
@@ -75,7 +77,7 @@ export interface BenchmarkWorkbenchState {
   readonly clearNotice: () => void;
 }
 
-export function buildReportHref(runId: RunId): string {
+export function buildReportHref(runId: RunId): ReportHref {
   return `/reports?runId=${encodeURIComponent(String(runId))}`;
 }
 

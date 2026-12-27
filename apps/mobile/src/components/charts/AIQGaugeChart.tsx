@@ -245,7 +245,7 @@ export function AIQGaugeChart({
           fontSize={11}
           color="#F59E0B"
           textAlign="center"
-          lineHeight={16}
+          lineHeight="16px"
         >
           缺失/未完成维度：{missingLabels.join("、")}
         </Text>

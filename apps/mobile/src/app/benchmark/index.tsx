@@ -665,7 +665,7 @@ export default function BenchmarkWorkbenchScreen() {
                     backgroundColor="background"
                     gap={10}
                   >
-                    <Text fontSize={12} color="color" lineHeight={18}>
+                    <Text fontSize={12} color="color" lineHeight="18px">
                       数据披露：启用裁判后，将把开放题题目与被测模型回答发送至所选裁判
                       Provider（
                       {wb.judgeProvider

@@ -413,7 +413,7 @@ export function ExportSharePanel({
               <Text
                 userSelect="text"
                 fontSize={12}
-                lineHeight={18}
+                lineHeight="18px"
                 color="#E2E8F0"
               >
                 {activeTextPreview.content}
@@ -470,7 +470,7 @@ export function ExportSharePanel({
                   <Text
                     userSelect="text"
                     fontSize={12}
-                    lineHeight={18}
+                    lineHeight="18px"
                     color="#E2E8F0"
                   >
                     {leaderboardPreview.json}

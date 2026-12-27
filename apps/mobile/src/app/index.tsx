@@ -328,7 +328,11 @@ export default function HomeScreen() {
           <Text fontSize={16} fontWeight="700" color="color">
             核心工作台导航
           </Text>
-          <XStack gap={14} flexWrap="wrap">
+          <XStack
+            gap={14}
+            flexDirection={isWide ? "row" : "column"}
+            flexWrap={isWide ? "wrap" : "nowrap"}
+          >
             {NAV_CARDS.map((card) => (
               <YStack
                 key={card.href}
@@ -338,7 +342,7 @@ export default function HomeScreen() {
                 borderWidth={1}
                 borderColor="borderColor"
                 backgroundColor="backgroundHover"
-                justifyContent="space-between"
+                justifyContent={isWide ? "space-between" : "flex-start"}
                 gap={12}
               >
                 <YStack gap={6}>
@@ -352,7 +356,7 @@ export default function HomeScreen() {
                   <Text fontSize={18} fontWeight="700" color="color">
                     {card.title}
                   </Text>
-                  <Text fontSize={13} color="color" opacity={0.78} lineHeight={19}>
+                  <Text fontSize={13} color="color" opacity={0.78} lineHeight="19px">
                     {card.description}
                   </Text>
                 </YStack>
