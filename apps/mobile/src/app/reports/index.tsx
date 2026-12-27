@@ -10,7 +10,6 @@ import {
   useMedia,
 } from "tamagui";
 import {
-  exportRunToMarkdown,
   type BenchmarkCase,
   type CaseAttemptResult,
   type MetricSummary,
@@ -25,6 +24,7 @@ import {
   RadarChart,
   aiqScoreToRadarSeries,
 } from "@/components/charts";
+import { ExportSharePanel } from "@/components/share";
 import { DEFAULT_BENCHMARK_DATASET } from "@/datasets/default-dataset";
 import { formatTokenSourceLabel, useCoreRuntime } from "@/services";
 
@@ -339,15 +339,6 @@ export default function ReportsScreen() {
     () => (activeRun ? groupAttemptsByUnit(activeRun.attempts, caseMap) : []),
     [activeRun, caseMap],
   );
-
-  const exportMarkdownPreview = useMemo(() => {
-    if (!activeRun || !showExportPreview) return "";
-    return exportRunToMarkdown(activeRun, {
-      includeRawOutputs: false,
-      includeJudgeRationale: false,
-      includeProgressLog: false,
-    });
-  }, [activeRun, showExportPreview]);
 
   const handleDeleteRun = useCallback(
     async (runId: RunId) => {
@@ -753,29 +744,27 @@ export default function ReportsScreen() {
                     </Text>
                   </YStack>
 
-                  {/* Reserved Export / Share Area (M5 ready without importing components/share) */}
+                  {/* Export / Share Panel Trigger */}
                   <XStack gap={8} flexWrap="wrap">
                     <Button
                       size="sm"
                       onPress={() => setShowExportPreview((prev) => !prev)}
-                      backgroundColor="background"
+                      backgroundColor={
+                        showExportPreview ? "accentBackground" : "background"
+                      }
                       borderWidth={1}
-                      borderColor="borderColor"
+                      borderColor={
+                        showExportPreview ? "accentBackground" : "borderColor"
+                      }
                     >
-                      <Text fontSize={12} color="color">
-                        {showExportPreview ? "收起安全导出预览" : "导出摘要预览"}
-                      </Text>
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled
-                      opacity={0.7}
-                      backgroundColor="background"
-                      borderWidth={1}
-                      borderColor="borderColor"
-                    >
-                      <Text fontSize={12} color="color">
-                        分享卡片（M5 接入）
+                      <Text
+                        fontSize={12}
+                        fontWeight="600"
+                        color={showExportPreview ? "accentColor" : "color"}
+                      >
+                        {showExportPreview
+                          ? "收起导出与分享面板"
+                          : "导出报告 / 战绩分享卡"}
                       </Text>
                     </Button>
                   </XStack>
@@ -851,25 +840,10 @@ export default function ReportsScreen() {
                 </XStack>
 
                 {showExportPreview ? (
-                  <YStack
-                    padding={12}
-                    borderRadius={10}
-                    borderWidth={1}
-                    borderColor="borderColor"
-                    backgroundColor="background"
-                    gap={6}
-                  >
-                    <Text fontSize={12} fontWeight="700" color="#38BDF8">
-                      安全导出 Markdown 预览（默认不含原始正文、Judge 依据与本地 Provider ID）
-                    </Text>
-                    <Text
-                      fontSize={11}
-                      color="color"
-                      opacity={0.85}
-                    >
-                      {exportMarkdownPreview}
-                    </Text>
-                  </YStack>
+                  <ExportSharePanel
+                    run={activeRun}
+                    onClose={() => setShowExportPreview(false)}
+                  />
                 ) : null}
               </YStack>
 
