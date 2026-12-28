@@ -381,4 +381,34 @@ describe("runConnectivityCheck", () => {
     expect(eofFail.ok).toBe(false);
     if (!eofFail.ok) expect(eofFail.error.code).toBe("stream_protocol_error");
   });
+
+  it("provides reasoning-model token headroom and ignores reasoning_content before visible delta", async () => {
+    const secrets = createSecretStore({ "sec-openai": "sk-test-12345678" });
+    let capturedBody: Record<string, unknown> | undefined;
+
+    const result = await runConnectivityCheck({
+      provider: baseProvider,
+      clock: createFakeClock(25),
+      secretStore: secrets,
+      transport: {
+        async stream(req) {
+          capturedBody = JSON.parse(req.body ?? "{}") as Record<string, unknown>;
+          return {
+            status: 200,
+            headers: { "content-type": "text/event-stream" },
+            body: chunksFromStrings([
+              'data: {"id":"p3","choices":[{"delta":{"reasoning_content":"Thinking briefly..."}}]}\n\n',
+              'data: {"id":"p3","choices":[{"delta":{"content":"OK"}}]}\n\n',
+              'data: {"id":"p3","choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+              "data: [DONE]\n\n",
+            ]),
+          };
+        },
+      },
+    });
+
+    expect(typeof capturedBody?.["max_tokens"]).toBe("number");
+    expect(Number(capturedBody?.["max_tokens"])).toBeGreaterThanOrEqual(64);
+    expect(result.ok).toBe(true);
+  });
 });

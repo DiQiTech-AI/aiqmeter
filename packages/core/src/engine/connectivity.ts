@@ -31,7 +31,7 @@ const CONNECTIVITY_PROBE_MESSAGES: readonly PromptMessage[] = [
 ];
 
 const CONNECTIVITY_PROBE_GENERATION: GenerationParameters = {
-  maxOutputTokens: 8,
+  maxOutputTokens: 256,
   temperature: 0,
 };
 
@@ -94,8 +94,8 @@ function makeConnectivityError(
  * One-click connectivity probe following docs/ARCHITECTURE.md ADR-004 & ADR-005:
  * 1. Local validation: model non-empty, HTTPS/loopback URL, Proxy trust acknowledged,
  *    SecretRef resolvable.
- * 2. Low-cost 8-token streaming request validating first visible delta and valid
- *    protocol completion event.
+ * 2. Low-cost streaming request (with headroom for reasoning models) validating
+ *    first visible delta and valid protocol completion event.
  * 3. Returns structured diagnostics without persisting raw text to history.
  */
 export async function runConnectivityCheck(

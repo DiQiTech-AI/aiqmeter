@@ -318,7 +318,7 @@ export default function ProvidersScreen() {
           </Text>
           <Text fontSize={14} color="color" opacity={0.78}>
             管理 OpenAI、Anthropic Claude、Google Gemini、DeepSeek 及自定义
-            OpenAI-Compatible 接口，并执行低成本 8-token 流式一键连通性验证。
+            OpenAI-Compatible 接口，并执行低成本流式一键连通性验证。
           </Text>
         </YStack>
 

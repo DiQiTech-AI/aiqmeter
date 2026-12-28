@@ -24,7 +24,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 48,
+      maxOutputTokens: 512,
     },
     tags: ["performance", "warmup"],
     timeoutMs: 30000,
@@ -45,7 +45,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 320,
+      maxOutputTokens: 2048,
     },
     tags: ["performance", "throughput", "streaming"],
     timeoutMs: 45000,
@@ -82,7 +82,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 128,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "logic_reasoning", "deduction", "objective"],
     timeoutMs: 30000,
@@ -119,7 +119,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 32,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "logic_reasoning", "constraints", "objective"],
     timeoutMs: 30000,
@@ -149,7 +149,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 384,
+      maxOutputTokens: 1536,
     },
     tags: ["aiq", "logic_reasoning", "open_ended", "llm_judge"],
     timeoutMs: 45000,
@@ -233,7 +233,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 128,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "mathematics", "algebra", "objective"],
     timeoutMs: 30000,
@@ -267,7 +267,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 192,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "mathematics", "probability", "objective"],
     timeoutMs: 30000,
@@ -297,7 +297,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 320,
+      maxOutputTokens: 1536,
     },
     tags: ["aiq", "mathematics", "proof", "llm_judge"],
     timeoutMs: 45000,
@@ -369,7 +369,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 32,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "coding", "javascript", "objective"],
     timeoutMs: 30000,
@@ -419,7 +419,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 128,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "coding", "algorithms", "objective"],
     timeoutMs: 30000,
@@ -447,7 +447,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1536,
     },
     tags: ["aiq", "coding", "typescript", "llm_judge"],
     timeoutMs: 45000,
@@ -531,7 +531,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 128,
+      maxOutputTokens: 1024,
       responseFormat: "json_object",
     },
     tags: ["aiq", "instruction_following", "json", "objective"],
@@ -569,7 +569,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 64,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "instruction_following", "regex", "objective"],
     timeoutMs: 30000,
@@ -601,7 +601,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 256,
+      maxOutputTokens: 1536,
     },
     tags: ["aiq", "instruction_following", "constraints", "llm_judge"],
     timeoutMs: 45000,
@@ -688,7 +688,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 64,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "factuality", "standards", "objective"],
     timeoutMs: 30000,
@@ -721,7 +721,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 64,
+      maxOutputTokens: 1024,
     },
     tags: ["aiq", "factuality", "physics", "objective"],
     timeoutMs: 30000,
@@ -750,7 +750,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 256,
+      maxOutputTokens: 1536,
     },
     tags: ["aiq", "factuality", "anti_hallucination", "llm_judge"],
     timeoutMs: 45000,

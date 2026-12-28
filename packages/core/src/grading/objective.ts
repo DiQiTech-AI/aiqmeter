@@ -350,7 +350,7 @@ export async function verifyObjectiveResponse(
         };
       }
       const regex = new RegExp(verifier.pattern, verifier.flags);
-      const match = regex.exec(responseText);
+      const match = regex.exec(responseText) ?? regex.exec(responseText.trim());
       const passed = match !== null;
       return {
         mode: "objective",

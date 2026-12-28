@@ -159,6 +159,14 @@ describe("grading: objective verifiers", () => {
     expect(pass.passed).toBe(true);
     expect(pass.pointsAwarded).toBe(10);
 
+    const passWithLeadingNewlines = await verifyObjectiveResponse(
+      { kind: "regex", pattern: "^OK:200 \\| RATE_LIMIT:429$" },
+      "\n\nOK:200 | RATE_LIMIT:429\n",
+      10,
+    );
+    expect(passWithLeadingNewlines.passed).toBe(true);
+    expect(passWithLeadingNewlines.pointsAwarded).toBe(10);
+
     const unsafe = await verifyObjectiveResponse(
       { kind: "regex", pattern: "(a+)+$" },
       "aaaaaa",

@@ -132,7 +132,7 @@ export function buildJudgePrompt(
     content:
       `Rubric Version: ${rubric.version}\n` +
       `Instructions: ${rubric.instructions}\n` +
-      `Require Evidence: ${rubric.requireEvidence ? "yes (provide at least one concise quote/evidence item per criterion)" : "optional"}\n\n` +
+      `Require Evidence: ${rubric.requireEvidence ? 'yes (every criterion MUST include at least one non-empty string in "evidence" — quote the response or briefly state what was missing, NEVER return an empty array [])' : "optional"}\n\n` +
       `Criteria:\n${criteriaSpec}\n\n` +
       `Original Benchmark Prompt:\n${originalPrompt}\n\n` +
       `Candidate Model Output:\n${candidateOutputText}`,
@@ -340,7 +340,7 @@ export async function evaluateWithJudge(
   const messages = buildJudgePrompt(input.caseDef, input.candidateOutputText);
   const judgeGeneration: GenerationParameters = {
     temperature: 0,
-    maxOutputTokens: 1024,
+    maxOutputTokens: 2048,
     responseFormat: "json_object",
   };
 
