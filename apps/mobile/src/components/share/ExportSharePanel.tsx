@@ -36,7 +36,7 @@ const TAB_ITEMS: readonly {
   { id: "share_card", label: "战绩分享卡片" },
   { id: "json", label: "JSON 导出" },
   { id: "markdown", label: "Markdown 导出" },
-  { id: "leaderboard", label: "匿名榜单预览（预留）" },
+  { id: "leaderboard", label: "匿名汇总 JSON" },
 ];
 
 const TOGGLE_ITEMS: readonly {
@@ -434,7 +434,7 @@ export function ExportSharePanel({
             gap={4}
           >
             <Text fontSize={13} fontWeight="700" color="#FBBF24">
-              云端公开排行榜预留接口（MVP 不自动上传）
+              标准匿名汇总结构（仅本地导出，不自动上传）
             </Text>
             <Text fontSize={12} color="#FDE68A">
               {leaderboardPreview.notice}

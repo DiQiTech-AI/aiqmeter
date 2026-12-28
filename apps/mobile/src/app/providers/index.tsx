@@ -418,6 +418,7 @@ export default function ProvidersScreen() {
                   setForm((prev) => ({ ...prev, displayName: text }))
                 }
                 placeholder="例如：OpenAI Production"
+                placeholderTextColor="placeholderColor"
                 backgroundColor="background"
                 borderColor="borderColor"
                 color="color"
@@ -435,6 +436,7 @@ export default function ProvidersScreen() {
                   setForm((prev) => ({ ...prev, model: text }))
                 }
                 placeholder={activePreset.defaultModels[0] ?? "model-id"}
+                placeholderTextColor="placeholderColor"
                 autoCapitalize="none"
                 autoCorrect={false}
                 backgroundColor="background"
@@ -483,6 +485,7 @@ export default function ProvidersScreen() {
                   setForm((prev) => ({ ...prev, baseUrl: text }))
                 }
                 placeholder={activePreset.defaultBaseUrl}
+                placeholderTextColor="placeholderColor"
                 autoCapitalize="none"
                 autoCorrect={false}
                 backgroundColor="background"
@@ -509,6 +512,7 @@ export default function ProvidersScreen() {
                     ? "••••••••（输入新密钥可覆盖）"
                     : "sk-..."
                 }
+                placeholderTextColor="placeholderColor"
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -536,6 +540,7 @@ export default function ProvidersScreen() {
                       setForm((prev) => ({ ...prev, organization: text }))
                     }
                     placeholder="org-..."
+                    placeholderTextColor="placeholderColor"
                     autoCapitalize="none"
                     autoCorrect={false}
                     backgroundColor="background"
@@ -560,6 +565,7 @@ export default function ProvidersScreen() {
                     setForm((prev) => ({ ...prev, requestTimeoutMs: text }))
                   }
                   placeholder="30000"
+                  placeholderTextColor="placeholderColor"
                   keyboardType="numeric"
                   backgroundColor="background"
                   borderColor="borderColor"
@@ -651,6 +657,7 @@ export default function ProvidersScreen() {
                         setForm((prev) => ({ ...prev, proxyBaseUrl: text }))
                       }
                       placeholder="https://proxy.example.com 或 http://localhost:8787"
+                      placeholderTextColor="placeholderColor"
                       autoCapitalize="none"
                       autoCorrect={false}
                       backgroundColor="backgroundHover"
@@ -670,6 +677,7 @@ export default function ProvidersScreen() {
                           setForm((prev) => ({ ...prev, proxyRouteId: text }))
                         }
                         placeholder="openai-default"
+                        placeholderTextColor="placeholderColor"
                         autoCapitalize="none"
                         autoCorrect={false}
                         backgroundColor="backgroundHover"
@@ -691,6 +699,7 @@ export default function ProvidersScreen() {
                           }))
                         }
                         placeholder={activePreset.defaultBaseUrl}
+                        placeholderTextColor="placeholderColor"
                         autoCapitalize="none"
                         autoCorrect={false}
                         backgroundColor="backgroundHover"
@@ -718,6 +727,7 @@ export default function ProvidersScreen() {
                         }))
                       }
                       placeholder="X-AIQMeter-Proxy-Token"
+                      placeholderTextColor="placeholderColor"
                       secureTextEntry
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -1096,45 +1106,6 @@ export default function ProvidersScreen() {
                 );
               })
             )}
-
-            {/* Reserved Card: On-Device Local Runtime (llama.rn / ExecuTorch) */}
-            <YStack
-              padding={16}
-              borderRadius={14}
-              borderWidth={1}
-              borderColor="borderColor"
-              backgroundColor="backgroundHover"
-              opacity={0.82}
-              gap={8}
-            >
-              <XStack
-                justifyContent="space-between"
-                alignItems="center"
-                flexWrap="wrap"
-                gap={8}
-              >
-                <Text fontSize={15} fontWeight="700" color="color">
-                  端侧本地模型运行时（llama.rn / ExecuTorch）
-                </Text>
-                <YStack
-                  paddingHorizontal={8}
-                  paddingVertical={3}
-                  borderRadius={6}
-                  backgroundColor="background"
-                  borderWidth={1}
-                  borderColor="borderColor"
-                >
-                  <Text fontSize={11} fontWeight="600" color="color">
-                    架构接口已就绪，MVP 后续版本开放
-                  </Text>
-                </YStack>
-              </XStack>
-              <Text fontSize={12} color="color" opacity={0.75}>
-                @aiqmeter/core 已预留 LocalRuntimeProvider 与 LocalRuntimePort
-                流式契约，后续版本将支持在 iOS / Android 端侧直接加载 GGUF /
-                ExecuTorch 模型并进行离线 AIQ 与速度评测。
-              </Text>
-            </YStack>
           </YStack>
         </XStack>
       </YStack>

@@ -26,7 +26,11 @@ import {
 } from "@/components/charts";
 import { ExportSharePanel } from "@/components/share";
 import { DEFAULT_BENCHMARK_DATASET } from "@/datasets/default-dataset";
-import { formatTokenSourceLabel, useCoreRuntime } from "@/services";
+import {
+  formatTokenSourceLabel,
+  loadDemoBenchmarkRuns,
+  useCoreRuntime,
+} from "@/services";
 
 type StatusFilter = "all" | "completed" | "partial" | "interrupted";
 
@@ -409,6 +413,20 @@ export default function ReportsScreen() {
                 <Text color="color">先配置模型接口</Text>
               </Button>
             </Link>
+            <Button
+              backgroundColor="background"
+              borderWidth={1}
+              borderColor="#38BDF8"
+              onPress={() => {
+                void loadDemoBenchmarkRuns(runtime).then(() =>
+                  loadRunsAndDatasets(),
+                );
+              }}
+            >
+              <Text color="#38BDF8" fontWeight="700">
+                载入示例评测数据
+              </Text>
+            </Button>
           </XStack>
         </YStack>
       </ScrollView>
@@ -505,6 +523,7 @@ export default function ReportsScreen() {
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="按模型名 / 厂商 / Run ID 筛选..."
+              placeholderTextColor="placeholderColor"
               backgroundColor="background"
               borderColor="borderColor"
               color="color"

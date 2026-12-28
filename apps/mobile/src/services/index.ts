@@ -28,3 +28,11 @@ export {
   type SaveProviderInput,
   type SaveProviderResult,
 } from "./provider-service";
+export {
+  clearDemoBenchmarkRuns,
+  DEMO_RUN_ID_FLASH,
+  DEMO_RUN_ID_FRONTIER,
+  DEMO_RUN_IDS,
+  isDemoRunId,
+  loadDemoBenchmarkRuns,
+} from "./demo-data";

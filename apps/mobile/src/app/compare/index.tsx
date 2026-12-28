@@ -13,6 +13,7 @@ import {
 import {
   formatConnectionModeLabel,
   formatTokenSourceLabel,
+  loadDemoBenchmarkRuns,
   useCoreRuntime,
 } from "@/services";
 
@@ -352,6 +353,18 @@ export default function CompareScreen() {
                 <Text color="color">查看已有报告</Text>
               </Button>
             </Link>
+            <Button
+              backgroundColor="background"
+              borderWidth={1}
+              borderColor="#38BDF8"
+              onPress={() => {
+                void loadDemoBenchmarkRuns(runtime).then(() => loadRuns());
+              }}
+            >
+              <Text color="#38BDF8" fontWeight="700">
+                载入示例评测数据
+              </Text>
+            </Button>
           </XStack>
         </YStack>
       </ScrollView>

@@ -1,10 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
+import { Linking } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
-import { nearestRankPercentile, type RunResult, type RunStatus } from "@aiqmeter/core";
-import { listProviders, useCoreRuntime } from "@/services";
+import type { RunResult, RunStatus } from "@aiqmeter/core";
+import {
+  clearDemoBenchmarkRuns,
+  isDemoRunId,
+  listProviders,
+  loadDemoBenchmarkRuns,
+  useCoreRuntime,
+} from "@/services";
 import { buildReportHref } from "@/state";
 import { useThemeMode } from "./_layout";
+
+const PRIVACY_POLICY_URL =
+  "https://github.com/DiQiTech-AI/aiqmeter/blob/main/docs/PRIVACY_POLICY.md";
 
 interface NavCardSpec {
   readonly href: "/providers" | "/benchmark" | "/reports" | "/compare";
@@ -90,10 +100,10 @@ export default function HomeScreen() {
   const { themeName, toggleTheme } = useThemeMode();
   const media = useMedia();
   const isWide = media.md || media.lg;
-  const smokeP95 = nearestRankPercentile([120, 160, 210], 0.95);
 
   const [providerCount, setProviderCount] = useState<number>(0);
   const [runs, setRuns] = useState<readonly RunResult[]>([]);
+  const [loadingDemo, setLoadingDemo] = useState<boolean>(false);
 
   const refreshDashboard = useCallback(async () => {
     try {
@@ -110,6 +120,31 @@ export default function HomeScreen() {
       // Non-fatal dashboard load error; keep empty stats
     }
   }, [runtime]);
+
+  const handleLoadDemo = useCallback(async () => {
+    setLoadingDemo(true);
+    try {
+      await loadDemoBenchmarkRuns(runtime);
+      await refreshDashboard();
+    } finally {
+      setLoadingDemo(false);
+    }
+  }, [runtime, refreshDashboard]);
+
+  const handleClearDemo = useCallback(async () => {
+    setLoadingDemo(true);
+    try {
+      await clearDemoBenchmarkRuns(runtime);
+      await refreshDashboard();
+    } finally {
+      setLoadingDemo(false);
+    }
+  }, [runtime, refreshDashboard]);
+
+  const hasDemoData = useMemo(
+    () => runs.some((r) => isDemoRunId(r.runId)),
+    [runs],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -212,7 +247,7 @@ export default function HomeScreen() {
             </XStack>
           </XStack>
 
-          {/* Core smoke P95 & runtime status strip */}
+          {/* Product privacy & capability status strip */}
           <XStack
             paddingTop={10}
             borderTopWidth={1}
@@ -222,13 +257,31 @@ export default function HomeScreen() {
             flexWrap="wrap"
             gap={10}
           >
-            <Text fontSize={12} color="color" opacity={0.75}>
-              Core smoke P95: {smokeP95 !== null ? `${smokeP95} ms` : "N/A"} · 运行平台：
-              {runtime.platform} · 当前主题：{themeName}
+            <Text fontSize={12} color="#10B981" fontWeight="600">
+              ● 本地加密密钥隔离 · 5 维标准化题库 · 零云端追踪
             </Text>
-            <Text fontSize={11} color="#10B981" fontWeight="600">
-              ● Core 评测内核就绪（纯本地密钥隔离）
-            </Text>
+            <XStack gap={12} alignItems="center">
+              {hasDemoData ? (
+                <Text
+                  fontSize={12}
+                  color="#F59E0B"
+                  fontWeight="600"
+                  cursor="pointer"
+                  onPress={() => void handleClearDemo()}
+                >
+                  清除示例数据
+                </Text>
+              ) : null}
+              <Text
+                fontSize={12}
+                color="#38BDF8"
+                fontWeight="600"
+                cursor="pointer"
+                onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+              >
+                隐私政策
+              </Text>
+            </XStack>
           </XStack>
         </YStack>
 
@@ -430,15 +483,29 @@ export default function HomeScreen() {
               alignItems="flex-start"
             >
               <Text fontSize={13} color="color" opacity={0.8}>
-                还没有本地跑分记录。先配置模型接口，然后运行一次综合跑分即可生成可视化报告。
+                还没有本地跑分记录。您可以配置模型接口开始实测，或先一键载入内置示例评测数据，零门槛体验完整的 AIQ 仪表盘、5 维雷达图与双模型横向对比。
               </Text>
-              <Link href="/benchmark" asChild>
-                <Button size="md" backgroundColor="accentBackground">
-                  <Text fontSize={12} fontWeight="700" color="accentColor">
-                    立即开始首次跑分
+              <XStack gap={10} flexWrap="wrap">
+                <Link href="/benchmark" asChild>
+                  <Button size="md" backgroundColor="accentBackground">
+                    <Text fontSize={12} fontWeight="700" color="accentColor">
+                      立即开始首次跑分
+                    </Text>
+                  </Button>
+                </Link>
+                <Button
+                  size="md"
+                  backgroundColor="backgroundHover"
+                  borderWidth={1}
+                  borderColor="#38BDF8"
+                  disabled={loadingDemo}
+                  onPress={() => void handleLoadDemo()}
+                >
+                  <Text fontSize={12} fontWeight="700" color="#38BDF8">
+                    {loadingDemo ? "载入中..." : "载入示例评测数据（无需 API Key）"}
                   </Text>
                 </Button>
-              </Link>
+              </XStack>
             </YStack>
           ) : (
             <XStack gap={12} flexWrap="wrap">
