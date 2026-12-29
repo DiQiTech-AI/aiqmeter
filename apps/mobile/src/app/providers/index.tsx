@@ -8,20 +8,22 @@ import {
   formatTokenSourceLabel,
   getProviderDisplayBaseUrl,
   getProviderSecretStatus,
+  inferCatalogIdFromProvider,
   listProviders,
-  PROVIDER_PRESET_LIST,
-  PROVIDER_PRESETS,
+  PROVIDER_CATALOG,
+  PROVIDER_CATALOG_LIST,
   saveProvider,
   testProviderConnectivity,
   useCoreRuntime,
-  type ConfigurableProviderKind,
   type ConnectivityDiagnostics,
+  type ProviderCatalogId,
+  type ProviderRegion,
   type ProviderSecretStatus,
 } from "@/services";
 
 interface ProviderFormState {
   readonly editingId?: ProviderId;
-  readonly presetKind: ConfigurableProviderKind;
+  readonly catalogId: ProviderCatalogId;
   readonly displayName: string;
   readonly model: string;
   readonly baseUrl: string;
@@ -38,23 +40,38 @@ interface ProviderFormState {
   readonly proxyTrustAcknowledgedAt?: IsoDateTime;
 }
 
+function getRegionBadgeMeta(region: ProviderRegion): {
+  readonly label: string;
+  readonly color: string;
+} {
+  switch (region) {
+    case "domestic":
+      return { label: "国内", color: "#10B981" };
+    case "international":
+      return { label: "海外", color: "#38BDF8" };
+    case "custom":
+      return { label: "自定义", color: "#A855F7" };
+  }
+}
+
 function createInitialFormState(
-  presetKind: ConfigurableProviderKind = "openai",
+  catalogId: ProviderCatalogId = "openai",
   defaultProxy?: { readonly proxyBaseUrl: string; readonly routeId: string },
 ): ProviderFormState {
-  const meta = PROVIDER_PRESETS[presetKind];
+  const entry = PROVIDER_CATALOG[catalogId];
+  const firstModel = entry.models[0]?.id ?? "";
   return {
-    presetKind,
-    displayName: `${meta.shortLabel} (${meta.defaultModels[0] ?? "default"})`,
-    model: meta.defaultModels[0] ?? "",
-    baseUrl: meta.requiresCustomBaseUrl ? "" : "",
+    catalogId,
+    displayName: `${entry.shortLabel} (${firstModel || "default"})`,
+    model: firstModel,
+    baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
     organization: "",
     requestTimeoutMs: "30000",
     apiKey: "",
     connectionMode: "direct",
     proxyBaseUrl: defaultProxy?.proxyBaseUrl ?? "",
     proxyRouteId: defaultProxy?.routeId ?? "",
-    proxyTargetOrigin: meta.defaultBaseUrl,
+    proxyTargetOrigin: entry.defaultBaseUrl,
     proxyToken: "",
     clearProxyToken: false,
     proxyTrustAcknowledged: false,
@@ -65,12 +82,12 @@ function providerToFormState(provider: Provider): ProviderFormState {
   if (provider.kind === "local_runtime") {
     return createInitialFormState("openai");
   }
-  const presetKind: ConfigurableProviderKind =
-    provider.kind === "openai_compatible" ? "openai_compatible" : provider.vendor;
+  const catalogId = inferCatalogIdFromProvider(provider);
+  const entry = PROVIDER_CATALOG[catalogId];
   const baseUrl =
     provider.kind === "openai_compatible"
       ? provider.baseUrl
-      : (provider.baseUrl ?? "");
+      : (provider.baseUrl ?? entry.defaultBaseUrl);
   const organization =
     provider.kind === "openai_compatible"
       ? (provider.organization ??
@@ -82,7 +99,7 @@ function providerToFormState(provider: Provider): ProviderFormState {
 
   return {
     editingId: provider.id,
-    presetKind,
+    catalogId,
     displayName: provider.displayName,
     model: provider.model,
     baseUrl,
@@ -130,6 +147,10 @@ export default function ProvidersScreen() {
     Readonly<Record<string, ConnectivityDiagnostics>>
   >({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<ProviderId | null>(null);
+  const [providerDropdownOpen, setProviderDropdownOpen] = useState(false);
+  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
+  const [customModelMode, setCustomModelMode] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const refreshProviders = useCallback(async () => {
     setLoadingList(true);
@@ -170,28 +191,49 @@ export default function ProvidersScreen() {
     };
   }, [refreshProviders, runtime]);
 
-  const activePreset = PROVIDER_PRESETS[form.presetKind];
+  const activePreset = PROVIDER_CATALOG[form.catalogId];
+  const selectedModelMeta = activePreset.models.find((m) => m.id === form.model);
 
-  const handleSelectPreset = (kind: ConfigurableProviderKind) => {
-    const meta = PROVIDER_PRESETS[kind];
+  const handleSelectCatalog = (catalogId: ProviderCatalogId) => {
+    const entry = PROVIDER_CATALOG[catalogId];
+    const firstModel = entry.models[0]?.id ?? "";
     setFormError(null);
     setFormNotice(null);
+    setProviderDropdownOpen(false);
+    setModelDropdownOpen(false);
+    setCustomModelMode(catalogId === "openai_compatible");
     setForm((prev) => ({
       ...prev,
-      presetKind: kind,
+      catalogId,
       displayName:
         prev.editingId !== undefined
           ? prev.displayName
-          : `${meta.shortLabel} (${meta.defaultModels[0] ?? "default"})`,
-      model: meta.defaultModels[0] ?? "",
-      baseUrl: meta.requiresCustomBaseUrl ? prev.baseUrl : "",
-      proxyTargetOrigin: meta.defaultBaseUrl,
+          : `${entry.shortLabel} (${firstModel || "default"})`,
+      model: firstModel,
+      baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
+      proxyTargetOrigin: entry.defaultBaseUrl,
+    }));
+  };
+
+  const handleSelectModel = (modelId: string) => {
+    setModelDropdownOpen(false);
+    setCustomModelMode(false);
+    setForm((prev) => ({
+      ...prev,
+      model: modelId,
+      displayName:
+        prev.editingId !== undefined
+          ? prev.displayName
+          : `${activePreset.shortLabel} (${modelId})`,
     }));
   };
 
   const handleResetForm = async () => {
     setFormError(null);
     setFormNotice(null);
+    setProviderDropdownOpen(false);
+    setModelDropdownOpen(false);
+    setCustomModelMode(false);
     const defaultProxy = await runtime.prefs.getDefaultCorsProxy();
     setForm(createInitialFormState("openai", defaultProxy));
   };
@@ -200,10 +242,16 @@ export default function ProvidersScreen() {
     setFormError(null);
     setFormNotice(null);
     setConfirmDeleteId(null);
-    setForm(providerToFormState(provider));
+    setProviderDropdownOpen(false);
+    setModelDropdownOpen(false);
+    const nextForm = providerToFormState(provider);
+    const entry = PROVIDER_CATALOG[nextForm.catalogId];
+    const inList = entry.models.some((m) => m.id === nextForm.model);
+    setCustomModelMode(!inList);
+    setForm(nextForm);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (autoTest = false) => {
     setFormError(null);
     setFormNotice(null);
     setSaving(true);
@@ -215,12 +263,20 @@ export default function ProvidersScreen() {
           ? (form.proxyTrustAcknowledgedAt ?? runtime.clock.nowIso())
           : undefined;
 
+      const trimmedBaseUrl = form.baseUrl.trim();
+      const effectiveBaseUrl =
+        activePreset.protocolKind === "openai_compatible"
+          ? trimmedBaseUrl || activePreset.defaultBaseUrl
+          : trimmedBaseUrl.length > 0 && trimmedBaseUrl !== activePreset.defaultBaseUrl
+            ? trimmedBaseUrl
+            : undefined;
+
       const result = await saveProvider(runtime, {
         ...(form.editingId !== undefined ? { existingId: form.editingId } : {}),
-        presetKind: form.presetKind,
-        displayName: form.displayName,
+        presetKind: activePreset.protocolKind,
+        displayName: form.displayName.trim() || `${activePreset.shortLabel} (${form.model.trim()})`,
         model: form.model,
-        ...(form.baseUrl.trim().length > 0 ? { baseUrl: form.baseUrl } : {}),
+        ...(effectiveBaseUrl !== undefined ? { baseUrl: effectiveBaseUrl } : {}),
         ...(form.organization.trim().length > 0
           ? { organization: form.organization }
           : {}),
@@ -250,12 +306,18 @@ export default function ProvidersScreen() {
 
       await refreshProviders();
       setFormNotice(
-        form.editingId !== undefined
-          ? `已更新配置「${result.provider.displayName}」。`
-          : `已新增配置「${result.provider.displayName}」，可点击卡片中的“一键连通性测试”验证。`,
+        autoTest
+          ? `已保存「${result.provider.displayName}」，正在执行一键连通性测试...`
+          : form.editingId !== undefined
+            ? `已更新配置「${result.provider.displayName}」。`
+            : `已新增配置「${result.provider.displayName}」，可点击卡片中的“一键连通性测试”验证。`,
       );
       const defaultProxy = await runtime.prefs.getDefaultCorsProxy();
-      setForm(createInitialFormState(form.presetKind, defaultProxy));
+      setForm(createInitialFormState(form.catalogId, defaultProxy));
+      setCustomModelMode(form.catalogId === "openai_compatible");
+      if (autoTest) {
+        void handleTestConnectivity(result.provider.id);
+      }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "保存配置失败，请检查输入。");
     } finally {
@@ -317,8 +379,7 @@ export default function ProvidersScreen() {
             模型与接口配置
           </Text>
           <Text fontSize={14} color="color" opacity={0.78}>
-            管理 OpenAI、Anthropic Claude、Google Gemini、DeepSeek 及自定义
-            OpenAI-Compatible 接口，并执行低成本流式一键连通性验证。
+            内置国内外 12 家热门大模型提供商最新模型列表与官方 API 地址——下拉选择服务商与模型，只需填入 API Key（sk）即可一键测试与跑分。
           </Text>
         </YStack>
 
@@ -375,109 +436,318 @@ export default function ProvidersScreen() {
               ) : null}
             </XStack>
 
-            {/* Vendor Preset Selector */}
-            <YStack gap={8}>
-              <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                服务商协议类型
-              </Text>
-              <XStack gap={8} flexWrap="wrap">
-                {PROVIDER_PRESET_LIST.map((preset) => {
-                  const selected = form.presetKind === preset.id;
-                  return (
-                    <Button
-                      key={preset.id}
-                      paddingHorizontal={12} paddingVertical={8}
-                      backgroundColor={
-                        selected ? "accentBackground" : "background"
-                      }
-                      borderWidth={1}
-                      borderColor={selected ? "accentBackground" : "borderColor"}
-                      onPress={() => handleSelectPreset(preset.id)}
-                    >
-                      <Text
-                        fontSize={12}
-                        fontWeight="600"
-                        color={selected ? "accentColor" : "color"}
-                      >
-                        {preset.label}
-                      </Text>
-                    </Button>
-                  );
-                })}
-              </XStack>
-            </YStack>
-
-            {/* Display Name */}
+            {/* 1. Provider Dropdown Selector */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                配置名称
+                1. 选择模型提供商（已内置官方 API 地址）
               </Text>
-              <Input
-                value={form.displayName}
-                onChangeText={(text) =>
-                  setForm((prev) => ({ ...prev, displayName: text }))
-                }
-                placeholder="例如：OpenAI Production"
-                placeholderTextColor="placeholderColor"
+              <Button
+                paddingHorizontal={12}
+                paddingVertical={10}
+                height="auto"
+                justifyContent="space-between"
                 backgroundColor="background"
-                borderColor="borderColor"
-                color="color"
-              />
+                borderWidth={1}
+                borderColor={providerDropdownOpen ? "accentBackground" : "borderColor"}
+                onPress={() => {
+                  setProviderDropdownOpen((v) => !v);
+                  setModelDropdownOpen(false);
+                }}
+              >
+                <XStack alignItems="center" gap={8} flex={1}>
+                  <YStack
+                    paddingHorizontal={6}
+                    paddingVertical={2}
+                    borderRadius={4}
+                    borderWidth={1}
+                    borderColor={getRegionBadgeMeta(activePreset.region).color as `#${string}`}
+                  >
+                    <Text
+                      fontSize={10}
+                      fontWeight="700"
+                      color={getRegionBadgeMeta(activePreset.region).color as `#${string}`}
+                    >
+                      {getRegionBadgeMeta(activePreset.region).label}
+                    </Text>
+                  </YStack>
+                  <YStack flex={1} gap={2}>
+                    <Text fontSize={14} fontWeight="700" color="color" numberOfLines={1}>
+                      {activePreset.label}
+                    </Text>
+                    <Text fontSize={11} color="color" opacity={0.65} numberOfLines={1}>
+                      {activePreset.region === "custom"
+                        ? "自定义兼容接口 / 本地 oMLX / Ollama"
+                        : activePreset.defaultBaseUrl}
+                    </Text>
+                  </YStack>
+                </XStack>
+                <Text fontSize={14} color="color" opacity={0.75}>
+                  {providerDropdownOpen ? "▲" : "▼"}
+                </Text>
+              </Button>
+
+              {providerDropdownOpen ? (
+                <YStack
+                  padding={8}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="accentBackground"
+                  backgroundColor="background"
+                  gap={10}
+                >
+                  {(
+                    [
+                      { region: "domestic" as const, title: "国内热门大模型提供商" },
+                      { region: "international" as const, title: "海外热门大模型提供商" },
+                      { region: "custom" as const, title: "自定义 / 本地模型接口" },
+                    ] as const
+                  ).map((group) => {
+                    const items = PROVIDER_CATALOG_LIST.filter(
+                      (p) => p.region === group.region,
+                    );
+                    const badge = getRegionBadgeMeta(group.region);
+                    return (
+                      <YStack key={group.region} gap={4}>
+                        <Text
+                          fontSize={11}
+                          fontWeight="700"
+                          color={badge.color as `#${string}`}
+                          paddingHorizontal={6}
+                        >
+                          {group.title}
+                        </Text>
+                        {items.map((item) => {
+                          const isSelected = form.catalogId === item.id;
+                          return (
+                            <Button
+                              key={item.id}
+                              paddingHorizontal={10}
+                              paddingVertical={8}
+                              height="auto"
+                              justifyContent="space-between"
+                              backgroundColor={
+                                isSelected ? "backgroundHover" : "transparent"
+                              }
+                              borderWidth={1}
+                              borderColor={
+                                isSelected ? "accentBackground" : "transparent"
+                              }
+                              onPress={() => handleSelectCatalog(item.id)}
+                            >
+                              <YStack flex={1} gap={2} alignItems="flex-start">
+                                <Text
+                                  fontSize={13}
+                                  fontWeight={isSelected ? "700" : "500"}
+                                  color="color"
+                                >
+                                  {item.label}
+                                </Text>
+                                <Text fontSize={10} color="color" opacity={0.6} numberOfLines={1}>
+                                  {item.defaultBaseUrl}
+                                </Text>
+                              </YStack>
+                              {isSelected ? (
+                                <Text fontSize={12} fontWeight="700" color="#38BDF8">
+                                  ✓
+                                </Text>
+                              ) : null}
+                            </Button>
+                          );
+                        })}
+                      </YStack>
+                    );
+                  })}
+                </YStack>
+              ) : null}
             </YStack>
 
-            {/* Model Name + Quick Presets */}
+            {/* 2. Model Dropdown Selector */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                Model Name（支持自由输入或点击下方预设）
+                2. 选择模型（默认最新旗舰，支持下拉切换或自定义）
+              </Text>
+              <Button
+                paddingHorizontal={12}
+                paddingVertical={10}
+                height="auto"
+                justifyContent="space-between"
+                backgroundColor="background"
+                borderWidth={1}
+                borderColor={modelDropdownOpen ? "accentBackground" : "borderColor"}
+                onPress={() => {
+                  setModelDropdownOpen((v) => !v);
+                  setProviderDropdownOpen(false);
+                }}
+              >
+                <YStack flex={1} gap={2} alignItems="flex-start">
+                  <XStack alignItems="center" gap={6} flexWrap="wrap">
+                    <Text fontSize={14} fontWeight="700" color="color">
+                      {form.model.trim().length > 0 ? form.model : "请选择或输入模型"}
+                    </Text>
+                    {selectedModelMeta?.tag ? (
+                      <YStack
+                        paddingHorizontal={6}
+                        paddingVertical={2}
+                        borderRadius={4}
+                        backgroundColor="backgroundHover"
+                        borderWidth={1}
+                        borderColor="#38BDF8"
+                      >
+                        <Text fontSize={10} fontWeight="700" color="#38BDF8">
+                          {selectedModelMeta.tag}
+                        </Text>
+                      </YStack>
+                    ) : (
+                      <YStack
+                        paddingHorizontal={6}
+                        paddingVertical={2}
+                        borderRadius={4}
+                        backgroundColor="backgroundHover"
+                        borderWidth={1}
+                        borderColor="borderColor"
+                      >
+                        <Text fontSize={10} color="color" opacity={0.75}>
+                          自定义
+                        </Text>
+                      </YStack>
+                    )}
+                  </XStack>
+                  <Text fontSize={11} color="color" opacity={0.65}>
+                    {selectedModelMeta?.label ?? "自定义 Model ID"}
+                  </Text>
+                </YStack>
+                <Text fontSize={14} color="color" opacity={0.75}>
+                  {modelDropdownOpen ? "▲" : "▼"}
+                </Text>
+              </Button>
+
+              {modelDropdownOpen ? (
+                <YStack
+                  padding={8}
+                  borderRadius={10}
+                  borderWidth={1}
+                  borderColor="accentBackground"
+                  backgroundColor="background"
+                  gap={4}
+                >
+                  {activePreset.models.map((m) => {
+                    const isSelected = !customModelMode && form.model === m.id;
+                    return (
+                      <Button
+                        key={m.id}
+                        paddingHorizontal={10}
+                        paddingVertical={8}
+                        height="auto"
+                        justifyContent="space-between"
+                        backgroundColor={isSelected ? "backgroundHover" : "transparent"}
+                        borderWidth={1}
+                        borderColor={isSelected ? "accentBackground" : "transparent"}
+                        onPress={() => handleSelectModel(m.id)}
+                      >
+                        <YStack flex={1} gap={2} alignItems="flex-start">
+                          <XStack alignItems="center" gap={6} flexWrap="wrap">
+                            <Text
+                              fontSize={13}
+                              fontWeight={isSelected ? "700" : "500"}
+                              color="color"
+                            >
+                              {m.id}
+                            </Text>
+                            {m.tag ? (
+                              <Text fontSize={10} fontWeight="700" color="#10B981">
+                                {m.tag}
+                              </Text>
+                            ) : null}
+                          </XStack>
+                          <Text fontSize={11} color="color" opacity={0.65}>
+                            {m.label}
+                          </Text>
+                        </YStack>
+                        {isSelected ? (
+                          <Text fontSize={12} fontWeight="700" color="#38BDF8">
+                            ✓
+                          </Text>
+                        ) : null}
+                      </Button>
+                    );
+                  })}
+
+                  <Button
+                    paddingHorizontal={10}
+                    paddingVertical={8}
+                    height="auto"
+                    justifyContent="flex-start"
+                    backgroundColor={customModelMode ? "backgroundHover" : "transparent"}
+                    borderTopWidth={1}
+                    borderTopColor="borderColor"
+                    onPress={() => {
+                      setCustomModelMode(true);
+                      setModelDropdownOpen(false);
+                    }}
+                  >
+                    <Text fontSize={12} fontWeight="600" color="#38BDF8">
+                      ✎ 手动输入自定义 Model ID（如方舟 Endpoint ID / 本地模型）
+                    </Text>
+                  </Button>
+                </YStack>
+              ) : null}
+
+              {customModelMode ? (
+                <Input
+                  value={form.model}
+                  onChangeText={(text) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      model: text,
+                      displayName:
+                        prev.editingId !== undefined
+                          ? prev.displayName
+                          : `${activePreset.shortLabel} (${text.trim() || "custom"})`,
+                    }))
+                  }
+                  placeholder={activePreset.models[0]?.id ?? "输入自定义 Model ID"}
+                  placeholderTextColor="placeholderColor"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  backgroundColor="background"
+                  borderColor="borderColor"
+                  color="color"
+                />
+              ) : null}
+            </YStack>
+
+            {/* 3. API Key (Only field required for preset providers!) */}
+            <YStack gap={6}>
+              <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
+                3. 填入 API Key（sk）
+                {editingSecretStatus?.hasApiKey
+                  ? "（当前已保存，留空则保持不变）"
+                  : "（必填，仅存本机）"}
               </Text>
               <Input
-                value={form.model}
+                value={form.apiKey}
                 onChangeText={(text) =>
-                  setForm((prev) => ({ ...prev, model: text }))
+                  setForm((prev) => ({ ...prev, apiKey: text }))
                 }
-                placeholder={activePreset.defaultModels[0] ?? "model-id"}
+                placeholder={
+                  editingSecretStatus?.hasApiKey
+                    ? "••••••••（输入新密钥可覆盖）"
+                    : activePreset.apiKeyPlaceholder
+                }
                 placeholderTextColor="placeholderColor"
+                secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
                 backgroundColor="background"
                 borderColor="borderColor"
                 color="color"
               />
-              <XStack gap={6} flexWrap="wrap">
-                {activePreset.defaultModels.map((modelId) => (
-                  <Button
-                    key={modelId}
-                    paddingHorizontal={10} paddingVertical={6}
-                    backgroundColor="background"
-                    borderWidth={1}
-                    borderColor={
-                      form.model === modelId ? "accentBackground" : "borderColor"
-                    }
-                    onPress={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        model: modelId,
-                        displayName:
-                          prev.editingId !== undefined
-                            ? prev.displayName
-                            : `${activePreset.shortLabel} (${modelId})`,
-                      }))
-                    }
-                  >
-                    <Text fontSize={11} color="color">
-                      {modelId}
-                    </Text>
-                  </Button>
-                ))}
-              </XStack>
             </YStack>
 
-            {/* Base URL */}
+            {/* 4. Base URL (Auto-filled from selected provider, editable anytime) */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                {activePreset.requiresCustomBaseUrl
-                  ? "Base URL（必填，HTTPS 或本地回环地址）"
-                  : `自定义 Base URL（可选，默认 ${activePreset.defaultBaseUrl}）`}
+                API Base URL（已自动填充官方地址，按需可修改）
               </Text>
               <Input
                 value={form.baseUrl}
@@ -494,33 +764,59 @@ export default function ProvidersScreen() {
               />
             </YStack>
 
-            {/* API Key */}
-            <YStack gap={6}>
-              <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                API Key
-                {editingSecretStatus?.hasApiKey
-                  ? "（当前已保存，留空则保持不变）"
-                  : "（必填）"}
-              </Text>
-              <Input
-                value={form.apiKey}
-                onChangeText={(text) =>
-                  setForm((prev) => ({ ...prev, apiKey: text }))
-                }
-                placeholder={
-                  editingSecretStatus?.hasApiKey
-                    ? "••••••••（输入新密钥可覆盖）"
-                    : "sk-..."
-                }
-                placeholderTextColor="placeholderColor"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-                backgroundColor="background"
-                borderColor="borderColor"
+            {/* Collapsible Advanced Settings */}
+            <XStack
+              paddingHorizontal={12}
+              paddingVertical={10}
+              borderRadius={10}
+              alignItems="center"
+              justifyContent="space-between"
+              gap={10}
+              backgroundColor="background"
+              borderWidth={1}
+              borderColor="borderColor"
+              cursor="pointer"
+              onPress={() => setShowAdvanced((v) => !v)}
+            >
+              <Text
+                flex={1}
+                fontSize={12}
+                fontWeight="600"
                 color="color"
-              />
-            </YStack>
+                opacity={0.85}
+              >
+                高级配置（名称 / 超时 / Organization / Web 代理）
+              </Text>
+              <Text
+                fontSize={12}
+                fontWeight="600"
+                color="color"
+                opacity={0.7}
+                flexShrink={0}
+              >
+                {showAdvanced ? "收起 ▲" : "展开 ▼"}
+              </Text>
+            </XStack>
+
+            {showAdvanced ? (
+              <YStack gap={12}>
+                {/* Display Name */}
+                <YStack gap={6}>
+                  <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
+                    配置名称
+                  </Text>
+                  <Input
+                    value={form.displayName}
+                    onChangeText={(text) =>
+                      setForm((prev) => ({ ...prev, displayName: text }))
+                    }
+                    placeholder="例如：DeepSeek 主力"
+                    placeholderTextColor="placeholderColor"
+                    backgroundColor="background"
+                    borderColor="borderColor"
+                    color="color"
+                  />
+                </YStack>
 
             {/* Optional Organization + Timeout */}
             <XStack gap={10} flexDirection={isWide ? "row" : "column"}>
@@ -775,6 +1071,8 @@ export default function ProvidersScreen() {
                 </Text>
               )}
             </YStack>
+              </YStack>
+            ) : null}
 
             {/* Validation Error / Notice */}
             {formError ? (
@@ -805,20 +1103,32 @@ export default function ProvidersScreen() {
               </YStack>
             ) : null}
 
-            {/* Submit Button */}
-            <XStack gap={10}>
+            {/* Submit Buttons */}
+            <XStack gap={10} flexWrap="wrap">
               <Button
                 flex={1}
+                minWidth={160}
                 backgroundColor="accentBackground"
                 disabled={saving}
-                onPress={() => void handleSave()}
+                onPress={() => void handleSave(true)}
               >
                 <Text fontSize={14} fontWeight="700" color="accentColor">
                   {saving
                     ? "保存中..."
                     : form.editingId !== undefined
-                      ? "保存修改"
-                      : "添加模型配置"}
+                      ? "保存并测试连通性"
+                      : "保存并一键测试"}
+                </Text>
+              </Button>
+              <Button
+                backgroundColor="background"
+                borderWidth={1}
+                borderColor="borderColor"
+                disabled={saving}
+                onPress={() => void handleSave(false)}
+              >
+                <Text fontSize={13} fontWeight="600" color="color">
+                  仅保存
                 </Text>
               </Button>
             </XStack>
@@ -888,11 +1198,10 @@ export default function ProvidersScreen() {
                     ? "local"
                     : provider.connection.mode;
                 const vendorTag =
-                  provider.kind === "cloud"
-                    ? PROVIDER_PRESETS[provider.vendor].shortLabel
-                    : provider.kind === "openai_compatible"
-                      ? "OpenAI-Compatible"
-                      : provider.runtime;
+                  provider.kind === "local_runtime"
+                    ? provider.runtime
+                    : PROVIDER_CATALOG[inferCatalogIdFromProvider(provider)]
+                        .shortLabel;
 
                 return (
                   <YStack

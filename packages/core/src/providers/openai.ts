@@ -21,7 +21,7 @@ export function resolveOpenAIChatPath(pathname: string): string {
   if (trimmed.endsWith("/chat/completions")) {
     return trimmed;
   }
-  if (trimmed.endsWith("/v1")) {
+  if (/\/v\d+$/.test(trimmed)) {
     return `${trimmed}/chat/completions`;
   }
   if (trimmed.length === 0) {

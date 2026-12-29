@@ -157,6 +157,62 @@ describe("OpenAI, DeepSeek, and OpenAI-Compatible adapters", () => {
       generation: { maxOutputTokens: 64 },
     });
     expect(req.targetOrigin).toBe("https://api.deepseek.com");
+  });
+
+  it("preserves versioned OpenAI-compatible paths such as Zhipu /api/paas/v4, Volcengine /api/v3, and DashScope /compatible-mode/v1", () => {
+    const cases: readonly { readonly baseUrl: string; readonly expectedPath: string }[] = [
+      {
+        baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+        expectedPath: "/api/paas/v4/chat/completions",
+      },
+      {
+        baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
+        expectedPath: "/api/v3/chat/completions",
+      },
+      {
+        baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        expectedPath: "/compatible-mode/v1/chat/completions",
+      },
+      {
+        baseUrl: "https://api.moonshot.cn/v1/",
+        expectedPath: "/v1/chat/completions",
+      },
+    ];
+
+    for (const item of cases) {
+      const compat: OpenAICompatibleProvider = {
+        kind: "openai_compatible",
+        id: "prov-compat" as ProviderId,
+        displayName: "Compat",
+        model: "test-model",
+        baseUrl: item.baseUrl,
+        secretRef: "sec-compat" as SecretRef,
+        connection: { mode: "direct" },
+        requestTimeoutMs: 30_000,
+      };
+      const built = openaiCompatibleAdapter.buildUpstreamRequest({
+        provider: compat,
+        apiKey: "sk-compat-1234",
+        messages: baseMessages,
+        generation: { maxOutputTokens: 32 },
+      });
+      expect(built.upstreamPath).toBe(item.expectedPath);
+    }
+  });
+
+  it("DeepSeek reasoning_content exclusion continues to hold", () => {
+    const deepseekProvider: CloudProvider = {
+      ...openaiProvider,
+      vendor: "deepseek",
+      model: "deepseek-reasoner",
+    };
+    const req = getCloudProviderAdapter(deepseekProvider).buildUpstreamRequest({
+      provider: deepseekProvider,
+      apiKey: "sk-deepseek-12345678",
+      messages: baseMessages,
+      generation: { maxOutputTokens: 64 },
+    });
+    expect(req.targetOrigin).toBe("https://api.deepseek.com");
 
     const sse = [
       'data: {"id":"ds-1","choices":[{"delta":{"reasoning_content":"Let me think..."},"finish_reason":null}]}\n\n',
