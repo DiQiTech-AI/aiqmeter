@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
-import type { RunResult, RunStatus } from "@aiqmeter/core";
+import type { RunResult } from "@aiqmeter/core";
+import { getRunStatusMeta, useI18n } from "@/i18n";
 import {
   clearDemoBenchmarkRuns,
   isDemoRunId,
@@ -19,48 +20,67 @@ const PRIVACY_POLICY_URL =
 interface NavCardSpec {
   readonly href: "/providers" | "/benchmark" | "/reports" | "/compare";
   readonly badge: string;
-  readonly title: string;
-  readonly description: string;
+  readonly titleZh: string;
+  readonly titleEn: string;
+  readonly descZh: string;
+  readonly descEn: string;
   readonly accent: string;
-  readonly cta: string;
+  readonly ctaZh: string;
+  readonly ctaEn: string;
 }
 
 const NAV_CARDS: readonly NavCardSpec[] = [
   {
     href: "/providers",
     badge: "01 · CONFIG",
-    title: "模型与接口配置",
-    description:
-      "配置 OpenAI / Claude / Gemini / DeepSeek / OpenAI-Compatible 接口，支持本地密钥隔离与一键流式连通性诊断。",
+    titleZh: "模型与接口配置",
+    titleEn: "Models & Providers",
+    descZh:
+      "内置国内外 12 家热门服务商官方 API 与最新模型下拉列表，本地密钥隔离与一键流式连通性诊断。",
+    descEn:
+      "12 built-in domestic & global providers with latest model dropdowns, local key isolation, and one-tap streaming diagnostics.",
     accent: "#38BDF8",
-    cta: "管理模型",
+    ctaZh: "管理模型",
+    ctaEn: "Manage Models",
   },
   {
     href: "/benchmark",
     badge: "02 · RUNNER",
-    title: "开始性能与智商跑分",
-    description:
+    titleZh: "开始性能与智商跑分",
+    titleEn: "Speed & AIQ Benchmark",
+    descZh:
       "执行 TTFT / 吞吐 / 延迟基准与 5 维 AIQ 智商评测，实时流式测速并支持断点续跑与仅重判分。",
+    descEn:
+      "Run streaming TTFT / throughput / latency benchmarks and 5-dimension AIQ tests with checkpoint resume & offline regrading.",
     accent: "#10B981",
-    cta: "启动评测",
+    ctaZh: "启动评测",
+    ctaEn: "Launch Benchmark",
   },
   {
     href: "/reports",
     badge: "03 · REPORTS",
-    title: "评测报告与历史记录",
-    description:
+    titleZh: "评测报告与历史记录",
+    titleEn: "Reports & History",
+    descZh:
       "查看 AIQ 综合仪表盘、5 维能力雷达、性能指标卡以及逐题脱敏输出与判分依据复查。",
+    descEn:
+      "Inspect AIQ gauges, 5-dimension radar charts, performance KPIs, and per-case redacted transcripts & grading evidence.",
     accent: "#A855F7",
-    cta: "查看报告",
+    ctaZh: "查看报告",
+    ctaEn: "View Reports",
   },
   {
     href: "/compare",
     badge: "04 · COMPARE",
-    title: "多模型横向对比",
-    description:
+    titleZh: "多模型横向对比",
+    titleEn: "Multi-Model Compare",
+    descZh:
       "勾选 2 个及以上历史记录，按 ADR-002 公平可比性规则叠加 5 维雷达与性能柱状图对比。",
+    descEn:
+      "Select 2+ runs to overlay 5-dimension radars and performance bar charts under ADR-002 fair comparability rules.",
     accent: "#F59E0B",
-    cta: "横向对比",
+    ctaZh: "横向对比",
+    ctaEn: "Compare Models",
   },
 ];
 
@@ -74,30 +94,10 @@ function formatShortDate(iso: string): string {
   return `${mm}-${dd} ${hh}:${mi}`;
 }
 
-function getStatusLabel(status: RunStatus): {
-  readonly label: string;
-  readonly color: string;
-} {
-  switch (status) {
-    case "completed":
-      return { label: "已完成", color: "#10B981" };
-    case "completed_with_failures":
-      return { label: "部分完成", color: "#F59E0B" };
-    case "failed":
-      return { label: "失败", color: "#FB7185" };
-    case "cancelled":
-    case "paused":
-      return { label: "已中断", color: "#F59E0B" };
-    case "running":
-      return { label: "运行中", color: "#38BDF8" };
-    case "planned":
-      return { label: "待执行", color: "#94A3B8" };
-  }
-}
-
 export default function HomeScreen() {
   const runtime = useCoreRuntime();
   const { themeName, toggleTheme } = useThemeMode();
+  const { locale, toggleLocale, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
 
@@ -221,18 +221,35 @@ export default function HomeScreen() {
                   </Text>
                 </XStack>
                 <Text fontSize={12} color="color" opacity={0.7}>
-                  iOS · Android · Web 跨端大模型评测仪
+                  {tr(
+                    "iOS · Android · Web 跨端大模型评测仪",
+                    "iOS · Android · Web Cross-Platform AI Benchmark",
+                  )}
                 </Text>
               </XStack>
               <Text fontSize={30} fontWeight="800" color="color">
                 AIQMeter
               </Text>
               <Text fontSize={15} color="color" opacity={0.85}>
-                AI 智商与性能评测仪 — 精准流式测速、5 维 AIQ 智商雷达与同口径多模型横向对比
+                {tr(
+                  "AI 智商与性能评测仪 — 精准流式测速、5 维 AIQ 智商雷达与同口径多模型横向对比",
+                  "AI Speed & IQ Benchmark Instrument — Precision streaming telemetry, 5D AIQ radar & fair multi-model comparison",
+                )}
               </Text>
             </YStack>
 
-            <XStack gap={8} alignItems="center">
+            <XStack gap={8} alignItems="center" flexWrap="wrap">
+              <Button
+                size="md"
+                onPress={toggleLocale}
+                backgroundColor="background"
+                borderWidth={1}
+                borderColor="borderColor"
+              >
+                <Text fontSize={12} fontWeight="700" color="#38BDF8">
+                  {locale === "zh" ? "English" : "中文"}
+                </Text>
+              </Button>
               <Button
                 size="md"
                 onPress={toggleTheme}
@@ -241,7 +258,9 @@ export default function HomeScreen() {
                 borderColor="borderColor"
               >
                 <Text fontSize={12} fontWeight="600" color="color">
-                  切换为{themeName === "dark" ? "浅色" : "深色"}主题
+                  {themeName === "dark"
+                    ? tr("切换为浅色主题", "Light Theme")
+                    : tr("切换为深色主题", "Dark Theme")}
                 </Text>
               </Button>
             </XStack>
@@ -258,7 +277,10 @@ export default function HomeScreen() {
             gap={10}
           >
             <Text fontSize={12} color="#10B981" fontWeight="600">
-              ● 本地加密密钥隔离 · 5 维标准化题库 · 零云端追踪
+              {tr(
+                "● 本地加密密钥隔离 · 5 维标准化题库 · 零云端追踪",
+                "● Local Key Isolation · 5D Standardized Suite · Zero Cloud Tracking",
+              )}
             </Text>
             <XStack gap={12} alignItems="center">
               {hasDemoData ? (
@@ -269,7 +291,7 @@ export default function HomeScreen() {
                   cursor="pointer"
                   onPress={() => void handleClearDemo()}
                 >
-                  清除示例数据
+                  {tr("清除示例数据", "Clear Demo Data")}
                 </Text>
               ) : null}
               <Text
@@ -279,7 +301,7 @@ export default function HomeScreen() {
                 cursor="pointer"
                 onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
               >
-                隐私政策
+                {tr("隐私政策", "Privacy Policy")}
               </Text>
             </XStack>
           </XStack>
@@ -298,13 +320,13 @@ export default function HomeScreen() {
             gap={4}
           >
             <Text fontSize={12} color="color" opacity={0.7}>
-              已配置模型
+              {tr("已配置模型", "Configured Models")}
             </Text>
             <Text fontSize={26} fontWeight="700" color="#38BDF8">
               {providerCount}
             </Text>
             <Text fontSize={11} color="color" opacity={0.6}>
-              云端 / OpenAI 兼容 / 端侧
+              {tr("云端 / OpenAI 兼容 / 端侧", "Cloud / OpenAI-Compatible / Local")}
             </Text>
           </YStack>
 
@@ -319,13 +341,13 @@ export default function HomeScreen() {
             gap={4}
           >
             <Text fontSize={12} color="color" opacity={0.7}>
-              历史跑分次数
+              {tr("历史跑分次数", "Saved Runs")}
             </Text>
             <Text fontSize={26} fontWeight="700" color="color">
               {runs.length}
             </Text>
             <Text fontSize={11} color="color" opacity={0.6}>
-              本地持久化 RunResult
+              {tr("本地持久化 RunResult", "Persisted local RunResult")}
             </Text>
           </YStack>
 
@@ -340,7 +362,7 @@ export default function HomeScreen() {
             gap={4}
           >
             <Text fontSize={12} color="color" opacity={0.7}>
-              最高合格 AIQ 分
+              {tr("最高合格 AIQ 分", "Best Eligible AIQ")}
             </Text>
             <Text fontSize={26} fontWeight="700" color="#10B981">
               {dashboardStats.bestAiq !== null
@@ -348,7 +370,8 @@ export default function HomeScreen() {
                 : "N/A"}
             </Text>
             <Text fontSize={11} color="color" opacity={0.6} numberOfLines={1}>
-              {dashboardStats.bestAiqModel ?? "完成 5 维 AIQ 跑分后显示"}
+              {dashboardStats.bestAiqModel ??
+                tr("完成 5 维 AIQ 跑分后显示", "Shown after a 5D AIQ run")}
             </Text>
           </YStack>
 
@@ -363,7 +386,7 @@ export default function HomeScreen() {
             gap={4}
           >
             <Text fontSize={12} color="color" opacity={0.7}>
-              最快平均 TTFT
+              {tr("最快平均 TTFT", "Fastest Mean TTFT")}
             </Text>
             <Text fontSize={26} fontWeight="700" color="#F59E0B">
               {dashboardStats.fastestTtft !== null
@@ -371,7 +394,8 @@ export default function HomeScreen() {
                 : "N/A"}
             </Text>
             <Text fontSize={11} color="color" opacity={0.6} numberOfLines={1}>
-              {dashboardStats.fastestTtftModel ?? "完成性能基准后显示"}
+              {dashboardStats.fastestTtftModel ??
+                tr("完成性能基准后显示", "Shown after a speed benchmark")}
             </Text>
           </YStack>
         </XStack>
@@ -379,7 +403,7 @@ export default function HomeScreen() {
         {/* 4 Primary Navigation Cards */}
         <YStack gap={10}>
           <Text fontSize={16} fontWeight="700" color="color">
-            核心工作台导航
+            {tr("核心工作台导航", "Workspace")}
           </Text>
           <XStack
             gap={14}
@@ -407,10 +431,10 @@ export default function HomeScreen() {
                     {card.badge}
                   </Text>
                   <Text fontSize={18} fontWeight="700" color="color">
-                    {card.title}
+                    {locale === "en" ? card.titleEn : card.titleZh}
                   </Text>
                   <Text fontSize={13} color="color" opacity={0.78} lineHeight="19px">
-                    {card.description}
+                    {locale === "en" ? card.descEn : card.descZh}
                   </Text>
                 </YStack>
 
@@ -426,7 +450,7 @@ export default function HomeScreen() {
                       fontWeight="700"
                       color={card.accent as `#${string}`}
                     >
-                      {card.cta} →
+                      {locale === "en" ? card.ctaEn : card.ctaZh} →
                     </Text>
                   </Button>
                 </Link>
@@ -452,10 +476,13 @@ export default function HomeScreen() {
           >
             <YStack gap={2}>
               <Text fontSize={16} fontWeight="700" color="color">
-                最近跑分记录
+                {tr("最近跑分记录", "Recent Benchmark Runs")}
               </Text>
               <Text fontSize={12} color="color" opacity={0.7}>
-                点击任意快捷卡片直达对应评测报告详情
+                {tr(
+                  "点击任意快捷卡片直达对应评测报告详情",
+                  "Tap any card to open its full benchmark report",
+                )}
               </Text>
             </YStack>
             <Link href="/reports" asChild>
@@ -466,7 +493,7 @@ export default function HomeScreen() {
                 borderColor="borderColor"
               >
                 <Text fontSize={12} color="color">
-                  查看全部历史 →
+                  {tr("查看全部历史 →", "View All History →")}
                 </Text>
               </Button>
             </Link>
@@ -483,13 +510,16 @@ export default function HomeScreen() {
               alignItems="flex-start"
             >
               <Text fontSize={13} color="color" opacity={0.8}>
-                还没有本地跑分记录。您可以配置模型接口开始实测，或先一键载入内置示例评测数据，零门槛体验完整的 AIQ 仪表盘、5 维雷达图与双模型横向对比。
+                {tr(
+                  "还没有本地跑分记录。您可以配置模型接口开始实测，或先一键载入内置示例评测数据，零门槛体验完整的 AIQ 仪表盘、5 维雷达图与双模型横向对比。",
+                  "No local benchmark runs yet. Configure a model endpoint to start testing, or load built-in demo data to explore the AIQ gauge, 5D radar chart, and side-by-side comparison without an API key.",
+                )}
               </Text>
               <XStack gap={10} flexWrap="wrap">
                 <Link href="/benchmark" asChild>
                   <Button size="md" backgroundColor="accentBackground">
                     <Text fontSize={12} fontWeight="700" color="accentColor">
-                      立即开始首次跑分
+                      {tr("立即开始首次跑分", "Run First Benchmark")}
                     </Text>
                   </Button>
                 </Link>
@@ -502,7 +532,12 @@ export default function HomeScreen() {
                   onPress={() => void handleLoadDemo()}
                 >
                   <Text fontSize={12} fontWeight="700" color="#38BDF8">
-                    {loadingDemo ? "载入中..." : "载入示例评测数据（无需 API Key）"}
+                    {loadingDemo
+                      ? tr("载入中...", "Loading...")
+                      : tr(
+                          "载入示例评测数据（无需 API Key）",
+                          "Load Demo Data (No API Key)",
+                        )}
                   </Text>
                 </Button>
               </XStack>
@@ -510,7 +545,7 @@ export default function HomeScreen() {
           ) : (
             <XStack gap={12} flexWrap="wrap">
               {dashboardStats.recentRuns.map((run) => {
-                const statusMeta = getStatusLabel(run.status);
+                const statusMeta = getRunStatusMeta(run.status, locale);
                 const aiqText =
                   run.aiqScore?.eligible && run.aiqScore.totalAIQ !== null
                     ? `AIQ ${run.aiqScore.totalAIQ.toFixed(2)}`
@@ -577,7 +612,7 @@ export default function HomeScreen() {
                       </XStack>
 
                       <Text fontSize={10} color="color" opacity={0.55}>
-                        {formatShortDate(run.startedAt)} · 点击查看报告 →
+                        {formatShortDate(run.startedAt)} · {tr("点击查看报告 →", "Open Report →")}
                       </Text>
                     </YStack>
                   </Link>

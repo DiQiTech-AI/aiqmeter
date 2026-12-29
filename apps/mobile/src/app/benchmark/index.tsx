@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import { Link, useFocusEffect } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { Provider, RunStatus } from "@aiqmeter/core";
+import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
 import {
-  AIQ_DIMENSION_LABELS,
   type BenchmarkPhase,
   type BenchmarkSuiteMode,
   type BenchmarkTimelineEntry,
@@ -14,34 +14,44 @@ import { buildReportHref, useBenchmarkWorkbench } from "@/state";
 
 const SUITE_OPTIONS: readonly {
   readonly id: BenchmarkSuiteMode;
-  readonly label: string;
-  readonly subtitle: string;
+  readonly labelZh: string;
+  readonly labelEn: string;
+  readonly subZh: string;
+  readonly subEn: string;
 }[] = [
   {
     id: "performance",
-    label: "性能跑分",
-    subtitle: "Warmup + 吞吐延迟",
+    labelZh: "性能跑分",
+    labelEn: "Speed",
+    subZh: "Warmup + 吞吐延迟",
+    subEn: "Warmup + TTFT/TPS",
   },
   {
     id: "aiq",
-    label: "AI 智商评测",
-    subtitle: "5 维度 15 题",
+    labelZh: "AI 智商评测",
+    labelEn: "AIQ Eval",
+    subZh: "5 维度 15 题",
+    subEn: "5D · 15 Cases",
   },
   {
     id: "full",
-    label: "综合跑分",
-    subtitle: "性能 + 5 维 AIQ",
+    labelZh: "综合跑分",
+    labelEn: "Full Suite",
+    subZh: "性能 + 5 维 AIQ",
+    subEn: "Speed + 5D AIQ",
   },
 ];
 
 const ROUND_OPTIONS: readonly {
   readonly preset: RoundPreset;
-  readonly label: string;
-  readonly subtitle: string;
+  readonly labelZh: string;
+  readonly labelEn: string;
+  readonly subZh: string;
+  readonly subEn: string;
 }[] = [
-  { preset: 1, label: "快速单轮 1x", subtitle: "Quick" },
-  { preset: 3, label: "多轮均衡 3x", subtitle: "均值 + P95" },
-  { preset: 5, label: "多轮深度 5x", subtitle: "稳健 P95" },
+  { preset: 1, labelZh: "快速单轮 1x", labelEn: "Quick 1x", subZh: "单次速测", subEn: "Single pass" },
+  { preset: 3, labelZh: "多轮均衡 3x", labelEn: "Balanced 3x", subZh: "均值 + P95", subEn: "Mean + P95" },
+  { preset: 5, labelZh: "多轮深度 5x", labelEn: "Deep 5x", subZh: "稳健 P95", subEn: "Robust P95" },
 ];
 
 function formatNumber(
@@ -70,13 +80,13 @@ function formatShortTime(iso: string): string {
   return iso.slice(idx + 1, idx + 9);
 }
 
-function formatProviderSubtitle(provider: Provider): string {
+function formatProviderSubtitle(provider: Provider, locale: AppLocale): string {
   if (provider.kind === "local_runtime") {
-    return `${provider.model} · 本地端侧`;
+    return `${provider.model} · ${locale === "en" ? "Local Runtime" : "本地端侧"}`;
   }
   const vendor =
     provider.kind === "cloud" ? provider.vendor : "openai_compatible";
-  return `${provider.model} · ${vendor} · ${formatConnectionModeLabel(provider.connection.mode)}`;
+  return `${provider.model} · ${vendor} · ${formatConnectionModeLabel(provider.connection.mode, locale)}`;
 }
 
 function getPhaseBadge(phase: BenchmarkPhase): {
@@ -103,25 +113,34 @@ function getPhaseBadge(phase: BenchmarkPhase): {
   }
 }
 
-function getRunStatusLabel(status: RunStatus): {
+function getRunStatusLabel(
+  status: RunStatus,
+  locale: AppLocale,
+): {
   readonly text: string;
   readonly color: `#${string}`;
 } {
   switch (status) {
     case "completed":
-      return { text: "已完成", color: "#10B981" };
+      return { text: locale === "en" ? "Completed" : "已完成", color: "#10B981" };
     case "completed_with_failures":
-      return { text: "部分完成", color: "#F59E0B" };
+      return { text: locale === "en" ? "Partial" : "部分完成", color: "#F59E0B" };
     case "cancelled":
-      return { text: "已停止（有断点）", color: "#F59E0B" };
+      return {
+        text: locale === "en" ? "Stopped (Checkpoint)" : "已停止（有断点）",
+        color: "#F59E0B",
+      };
     case "paused":
-      return { text: "已暂停（有断点）", color: "#F59E0B" };
+      return {
+        text: locale === "en" ? "Paused (Checkpoint)" : "已暂停（有断点）",
+        color: "#F59E0B",
+      };
     case "failed":
-      return { text: "异常中断", color: "#EF4444" };
+      return { text: locale === "en" ? "Failed" : "异常中断", color: "#EF4444" };
     case "running":
-      return { text: "未正常结束", color: "#F59E0B" };
+      return { text: locale === "en" ? "Interrupted" : "未正常结束", color: "#F59E0B" };
     case "planned":
-      return { text: "待执行", color: "#64748B" };
+      return { text: locale === "en" ? "Planned" : "待执行", color: "#64748B" };
   }
 }
 
@@ -155,6 +174,7 @@ function getTimelineTag(kind: BenchmarkTimelineEntry["kind"]): {
 
 export default function BenchmarkWorkbenchScreen() {
   const wb = useBenchmarkWorkbench();
+  const { locale, isEn, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
 
@@ -178,8 +198,8 @@ export default function BenchmarkWorkbenchScreen() {
     perf?.ttftMs.p95 !== null && perf?.ttftMs.p95 !== undefined
       ? `P95 ${formatNumber(perf.ttftMs.p95, 0, "ms")} · n=${perf.ttftMs.sampleCount}`
       : wb.isRunning && wb.liveSnapshot.liveTtftMs !== null
-        ? "当前题目实时首字延迟"
-        : "等待样本";
+        ? tr("当前题目实时首字延迟", "Live first-token latency")
+        : tr("等待样本", "Awaiting samples");
 
   const throughputDisplay = formatNumber(
     perf?.throughputTokensPerSecond.mean,
@@ -190,7 +210,7 @@ export default function BenchmarkWorkbenchScreen() {
     perf?.throughputTokensPerSecond.p95 !== null &&
     perf?.throughputTokensPerSecond.p95 !== undefined
       ? `P95 ${formatNumber(perf.throughputTokensPerSecond.p95, 1, "tok/s")} · n=${perf.throughputTokensPerSecond.sampleCount}`
-      : "仅计入可信可见输出 Token";
+      : tr("仅计入可信可见输出 Token", "Visible output tokens only");
 
   const latencyDisplay =
     perf?.totalLatencyMs.mean !== null && perf?.totalLatencyMs.mean !== undefined
@@ -202,38 +222,56 @@ export default function BenchmarkWorkbenchScreen() {
     perf?.totalLatencyMs.p95 !== null && perf?.totalLatencyMs.p95 !== undefined
       ? `P95 ${formatNumber(perf.totalLatencyMs.p95, 0, "ms")} · n=${perf.totalLatencyMs.sampleCount}`
       : wb.isRunning
-        ? "当前题目实时耗时"
-        : "等待样本";
+        ? tr("当前题目实时耗时", "Live case elapsed time")
+        : tr("等待样本", "Awaiting samples");
 
   const successDisplay = formatSuccessRate(perf?.successRate);
   const successSub =
     perf !== null
-      ? `${perf.successfulUnitCount}/${perf.eligibleTerminalUnitCount} 成功（排除 ${perf.excludedWarmupUnitCount} Warmup）`
-      : "终态逻辑单元成功率";
+      ? tr(
+          `${perf.successfulUnitCount}/${perf.eligibleTerminalUnitCount} 成功（排除 ${perf.excludedWarmupUnitCount} Warmup）`,
+          `${perf.successfulUnitCount}/${perf.eligibleTerminalUnitCount} ok (${perf.excludedWarmupUnitCount} warmup excl.)`,
+        )
+      : tr("终态逻辑单元成功率", "Terminal logical unit success rate");
 
   const streamDisplay = `${wb.liveSnapshot.visibleCharacterCount} chars`;
-  const streamSub = `${wb.liveSnapshot.receivedBytes} bytes 已接收`;
+  const streamSub = tr(
+    `${wb.liveSnapshot.receivedBytes} bytes 已接收`,
+    `${wb.liveSnapshot.receivedBytes} bytes received`,
+  );
 
   const currentStageText = (() => {
     const snap = wb.liveSnapshot;
     if (snap.phase === "idle") {
-      return `就绪 · 计划执行 ${wb.plannedLogicalUnits} 个逻辑单元（${wb.plannedCaseCount} 题 × ${wb.roundPreset} 轮）`;
+      return tr(
+        `就绪 · 计划执行 ${wb.plannedLogicalUnits} 个逻辑单元（${wb.plannedCaseCount} 题 × ${wb.roundPreset} 轮）`,
+        `Ready · ${wb.plannedLogicalUnits} logical units planned (${wb.plannedCaseCount} cases × ${wb.roundPreset} rounds)`,
+      );
     }
     if (snap.phase === "grading") {
-      return `AIQ 双轨判分中 · ${snap.gradingCompletedCount}/${Math.max(1, snap.gradingTotalCount)} 题`;
+      return tr(
+        `AIQ 双轨判分中 · ${snap.gradingCompletedCount}/${Math.max(1, snap.gradingTotalCount)} 题`,
+        `AIQ Dual-Track Grading · ${snap.gradingCompletedCount}/${Math.max(1, snap.gradingTotalCount)} cases`,
+      );
     }
     if (snap.phase === "regrading") {
-      return "正在执行仅重新判分（regrade_only · SHA-256 校验）...";
+      return tr(
+        "正在执行仅重新判分（regrade_only · SHA-256 校验）...",
+        "Running offline regrade_only (SHA-256 verified)...",
+      );
     }
     if (snap.currentCaseTitle) {
       const dimTag = snap.currentDimension
-        ? ` · ${AIQ_DIMENSION_LABELS[snap.currentDimension]}`
+        ? ` · ${getDimensionLabel(snap.currentDimension, locale, true)}`
         : snap.currentCaseKind === "performance"
-          ? " · 性能基准"
+          ? tr(" · 性能基准", " · Speed")
           : "";
-      return `第 ${snap.currentLogicalRound}/${snap.totalLogicalRounds} 轮 · ${snap.currentCaseTitle}${dimTag}`;
+      return tr(
+        `第 ${snap.currentLogicalRound}/${snap.totalLogicalRounds} 轮 · ${snap.currentCaseTitle}${dimTag}`,
+        `Round ${snap.currentLogicalRound}/${snap.totalLogicalRounds} · ${snap.currentCaseTitle}${dimTag}`,
+      );
     }
-    return `状态：${phaseBadge.label}`;
+    return `${tr("状态：", "Status: ")}${phaseBadge.label}`;
   })();
 
   const selectedSecretStatus =
@@ -261,29 +299,27 @@ export default function BenchmarkWorkbenchScreen() {
         >
           <YStack gap={4}>
             <Text fontSize={26} fontWeight="700" color="color">
-              性能跑分 &amp; AIQ 评测工作台
+              {tr("性能跑分 & AIQ 评测工作台", "Speed & AIQ Benchmark")}
             </Text>
             <Text fontSize={13} color="color" opacity={0.75}>
-              题库 {wb.datasetSummary.datasetId} v{wb.datasetSummary.version} ·{" "}
-              {wb.datasetSummary.performanceCaseCount} 性能题（含{" "}
-              {wb.datasetSummary.warmupCaseCount} Warmup）+{" "}
-              {wb.datasetSummary.aiqCaseCount} 道 5 维 AIQ 题（
-              {wb.datasetSummary.objectiveCaseCount} 客观 +{" "}
-              {wb.datasetSummary.judgeCaseCount} 开放裁判）
+              {tr(
+                `题库 ${wb.datasetSummary.datasetId} v${wb.datasetSummary.version} · ${wb.datasetSummary.performanceCaseCount} 性能题（含 ${wb.datasetSummary.warmupCaseCount} Warmup）+ ${wb.datasetSummary.aiqCaseCount} 道 5 维 AIQ 题（${wb.datasetSummary.objectiveCaseCount} 客观 + ${wb.datasetSummary.judgeCaseCount} 开放裁判）`,
+                `Suite ${wb.datasetSummary.datasetId} v${wb.datasetSummary.version} · ${wb.datasetSummary.performanceCaseCount} speed (${wb.datasetSummary.warmupCaseCount} warmup) + ${wb.datasetSummary.aiqCaseCount} 5D AIQ cases (${wb.datasetSummary.objectiveCaseCount} objective + ${wb.datasetSummary.judgeCaseCount} judge)`,
+              )}
             </Text>
           </YStack>
           <XStack gap={8} flexWrap="wrap">
             <Link href="/providers" asChild>
               <Button paddingVertical={8} paddingHorizontal={12} height="auto" backgroundColor="backgroundHover" borderWidth={1} borderColor="borderColor">
                 <Text color="color" fontSize={13} fontWeight="600">
-                  模型配置
+                  {tr("模型配置", "Providers")}
                 </Text>
               </Button>
             </Link>
             <Link href="/reports" asChild>
               <Button paddingVertical={8} paddingHorizontal={12} height="auto" backgroundColor="backgroundHover" borderWidth={1} borderColor="borderColor">
                 <Text color="color" fontSize={13} fontWeight="600">
-                  评测报告
+                  {tr("评测报告", "Reports")}
                 </Text>
               </Button>
             </Link>
@@ -307,7 +343,7 @@ export default function BenchmarkWorkbenchScreen() {
             </Text>
             <Button paddingVertical={6} paddingHorizontal={10} height="auto" onPress={wb.clearNotice}>
               <Text fontSize={12} color="color">
-                关闭
+                {tr("关闭", "Dismiss")}
               </Text>
             </Button>
           </XStack>
@@ -331,14 +367,14 @@ export default function BenchmarkWorkbenchScreen() {
               gap={14}
             >
               <Text fontSize={16} fontWeight="700" color="color">
-                1. 跑分配置
+                {tr("1. 跑分配置", "1. Benchmark Configuration")}
               </Text>
 
               {/* Target Provider Selector */}
               <YStack gap={8}>
                 <XStack justifyContent="space-between" alignItems="center">
                   <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
-                    被测模型 (Target Provider)
+                    {tr("被测模型 (Target Provider)", "Target Provider")}
                   </Text>
                   <Button
                     paddingVertical={6}
@@ -350,14 +386,14 @@ export default function BenchmarkWorkbenchScreen() {
                     }}
                   >
                     <Text fontSize={12} color="color">
-                      刷新列表
+                      {tr("刷新列表", "Refresh")}
                     </Text>
                   </Button>
                 </XStack>
 
                 {wb.loading ? (
                   <Text fontSize={13} color="color" opacity={0.7}>
-                    正在加载已配置模型...
+                    {tr("正在加载已配置模型...", "Loading configured providers...")}
                   </Text>
                 ) : wb.providers.length === 0 ? (
                   <YStack
@@ -369,11 +405,13 @@ export default function BenchmarkWorkbenchScreen() {
                     gap={10}
                   >
                     <Text fontSize={13} fontWeight="600" color="#F59E0B">
-                      尚未配置任何模型接口
+                      {tr("尚未配置任何模型接口", "No Model Providers Configured")}
                     </Text>
                     <Text fontSize={12} color="color" opacity={0.8}>
-                      请先前往模型配置页添加 OpenAI / Claude / Gemini / DeepSeek 或
-                      OpenAI-Compatible 接口，并填写 API Key。
+                      {tr(
+                        "请先前往模型配置页选择服务商与模型，并填入 API Key。",
+                        "Open Models & Providers to choose a provider & model and enter your API Key.",
+                      )}
                     </Text>
                     <Link href="/providers" asChild>
                       <Button
@@ -381,7 +419,7 @@ export default function BenchmarkWorkbenchScreen() {
                         backgroundColor="accentBackground"
                       >
                         <Text color="accentColor" fontWeight="600" fontSize={13}>
-                          前往模型配置页 →
+                          {tr("前往模型配置页 →", "Configure Models →")}
                         </Text>
                       </Button>
                     </Link>
@@ -424,11 +462,13 @@ export default function BenchmarkWorkbenchScreen() {
                                 fontWeight="700"
                                 color={missingKey ? "#EF4444" : "#10B981"}
                               >
-                                {missingKey ? "缺少 Key" : "Key 就绪"}
+                                {missingKey
+                                  ? tr("缺少 Key", "No Key")
+                                  : tr("Key 就绪", "Key Ready")}
                               </Text>
                             </XStack>
                             <Text fontSize={12} color="color" opacity={0.75}>
-                              {formatProviderSubtitle(provider)}
+                              {formatProviderSubtitle(provider, locale)}
                             </Text>
                           </YStack>
                         </Button>
@@ -446,12 +486,15 @@ export default function BenchmarkWorkbenchScreen() {
                         gap={8}
                       >
                         <Text fontSize={12} color="#F59E0B" flex={1}>
-                          当前所选模型未检测到 API Key（Web 端刷新会清空内存密钥）。
+                          {tr(
+                            "当前所选模型未检测到 API Key（Web 端刷新会清空内存密钥）。",
+                            "No API Key found for selected provider (Web keys clear on reload).",
+                          )}
                         </Text>
                         <Link href="/providers" asChild>
                           <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
                             <Text fontSize={12} color="accentColor" fontWeight="600">
-                              去重填
+                              {tr("去重填", "Re-enter")}
                             </Text>
                           </Button>
                         </Link>
@@ -464,7 +507,7 @@ export default function BenchmarkWorkbenchScreen() {
               {/* Suite Mode Selector */}
               <YStack gap={8}>
                 <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
-                  评测模式 (Suite Mode)
+                  {tr("评测模式 (Suite Mode)", "Suite Mode")}
                 </Text>
                 <XStack gap={8} flexWrap="wrap">
                   {SUITE_OPTIONS.map((opt) => {
@@ -488,10 +531,10 @@ export default function BenchmarkWorkbenchScreen() {
                       >
                         <YStack alignItems="center" gap={2}>
                           <Text fontSize={13} fontWeight="700" color="color">
-                            {opt.label}
+                            {isEn ? opt.labelEn : opt.labelZh}
                           </Text>
                           <Text fontSize={11} color="color" opacity={0.7}>
-                            {opt.subtitle}
+                            {isEn ? opt.subEn : opt.subZh}
                           </Text>
                         </YStack>
                       </Button>
@@ -503,7 +546,7 @@ export default function BenchmarkWorkbenchScreen() {
               {/* Round Mode Selector */}
               <YStack gap={8}>
                 <Text fontSize={13} fontWeight="600" color="color" opacity={0.85}>
-                  轮次模式 (Rounds &amp; P95)
+                  {tr("轮次模式 (Rounds & P95)", "Rounds & P95")}
                 </Text>
                 <XStack gap={8} flexWrap="wrap">
                   {ROUND_OPTIONS.map((opt) => {
@@ -527,10 +570,10 @@ export default function BenchmarkWorkbenchScreen() {
                       >
                         <YStack alignItems="center" gap={2}>
                           <Text fontSize={13} fontWeight="700" color="color">
-                            {opt.label}
+                            {isEn ? opt.labelEn : opt.labelZh}
                           </Text>
                           <Text fontSize={11} color="color" opacity={0.7}>
-                            {opt.subtitle}
+                            {isEn ? opt.subEn : opt.subZh}
                           </Text>
                         </YStack>
                       </Button>
@@ -538,8 +581,10 @@ export default function BenchmarkWorkbenchScreen() {
                   })}
                 </XStack>
                 <Text fontSize={12} color="color" opacity={0.7}>
-                  本次计划：{wb.plannedCaseCount} 道题 × {wb.roundPreset} 轮 ={" "}
-                  {wb.plannedLogicalUnits} 个逻辑单元（Warmup 题自动排除 P95 聚合）
+                  {tr(
+                    `本次计划：${wb.plannedCaseCount} 道题 × ${wb.roundPreset} 轮 = ${wb.plannedLogicalUnits} 个逻辑单元（Warmup 题自动排除 P95 聚合）`,
+                    `Planned: ${wb.plannedCaseCount} cases × ${wb.roundPreset} rounds = ${wb.plannedLogicalUnits} logical units (warmup excluded from P95)`,
+                  )}
                 </Text>
               </YStack>
             </YStack>
@@ -555,7 +600,10 @@ export default function BenchmarkWorkbenchScreen() {
             >
               <XStack justifyContent="space-between" alignItems="center" gap={8}>
                 <Text fontSize={16} fontWeight="700" color="color">
-                  2. LLM-as-a-Judge 裁判与显式授权
+                  {tr(
+                    "2. LLM-as-a-Judge 裁判与显式授权",
+                    "2. LLM-as-a-Judge & Consent",
+                  )}
                 </Text>
                 <Text
                   fontSize={11}
@@ -569,10 +617,10 @@ export default function BenchmarkWorkbenchScreen() {
                   }
                 >
                   {wb.effectiveJudgeConsent
-                    ? "已显式授权"
+                    ? tr("已显式授权", "Consent Granted")
                     : wb.skipJudgeOpenCases
-                      ? "仅客观题"
-                      : "未授权（开放题将跳过）"}
+                      ? tr("仅客观题", "Objective Only")
+                      : tr("未授权（开放题将跳过）", "Pending Consent")}
                 </Text>
               </XStack>
 
@@ -592,7 +640,7 @@ export default function BenchmarkWorkbenchScreen() {
                   }
                 >
                   <Text fontSize={12} fontWeight="600" color="color">
-                    启用裁判模型打分
+                    {tr("启用裁判模型打分", "Enable Judge Grading")}
                   </Text>
                 </Button>
                 <Button
@@ -610,7 +658,7 @@ export default function BenchmarkWorkbenchScreen() {
                   }
                 >
                   <Text fontSize={12} fontWeight="600" color="color">
-                    跳过开放题裁判（仅跑客观题）
+                    {tr("跳过开放题裁判（仅跑客观题）", "Skip Judge (Objective Only)")}
                   </Text>
                 </Button>
               </XStack>
@@ -618,11 +666,14 @@ export default function BenchmarkWorkbenchScreen() {
               {!wb.skipJudgeOpenCases ? (
                 <YStack gap={10}>
                   <Text fontSize={12} fontWeight="600" color="color" opacity={0.85}>
-                    选择裁判模型 (Judge Provider)
+                    {tr("选择裁判模型 (Judge Provider)", "Judge Provider")}
                   </Text>
                   {wb.providers.length === 0 ? (
                     <Text fontSize={12} color="color" opacity={0.7}>
-                      请先添加至少一个模型配置作为裁判模型。
+                      {tr(
+                        "请先添加至少一个模型配置作为裁判模型。",
+                        "Add at least one model provider to serve as Judge.",
+                      )}
                     </Text>
                   ) : (
                     <XStack gap={8} flexWrap="wrap">
@@ -666,13 +717,10 @@ export default function BenchmarkWorkbenchScreen() {
                     gap={10}
                   >
                     <Text fontSize={12} color="color" lineHeight="18px">
-                      数据披露：启用裁判后，将把开放题题目与被测模型回答发送至所选裁判
-                      Provider（
-                      {wb.judgeProvider
-                        ? wb.judgeProvider.displayName
-                        : "未选择"}
-                      ），固定 temperature=0 按评分细则打分；绝不传输任何 API
-                      Key。
+                      {tr(
+                        `数据披露：启用裁判后，将把开放题题目与被测模型回答发送至所选裁判 Provider（${wb.judgeProvider ? wb.judgeProvider.displayName : "未选择"}），固定 temperature=0 按评分细则打分；绝不传输任何 API Key。`,
+                        `Disclosure: Open-ended prompts and model answers will be sent to the selected Judge (${wb.judgeProvider ? wb.judgeProvider.displayName : "None"}) at temperature=0 for rubric grading. API keys are never transmitted.`,
+                      )}
                     </Text>
                     <Button
                       disabled={wb.isRunning || wb.judgeProvider === null}
@@ -722,22 +770,29 @@ export default function BenchmarkWorkbenchScreen() {
                           color="color"
                           flex={1}
                         >
-                          我已知悉并明确同意将题目与模型回答发送至所选裁判模型打分
+                          {tr(
+                            "我已知悉并明确同意将题目与模型回答发送至所选裁判模型打分",
+                            "I acknowledge and consent to sending prompts & answers to the Judge model",
+                          )}
                         </Text>
                       </XStack>
                     </Button>
                     {!wb.judgeConsentGranted && includesAiq && (
                       <Text fontSize={11} color="#F59E0B">
-                        未勾选授权时，开放题将自动标记为 skipped /
-                        judge_consent_missing，AIQ 总分暂不出分；后续可随时使用“仅重新判分”补充裁判。
+                        {tr(
+                          "未勾选授权时，开放题将自动标记为 skipped / judge_consent_missing，AIQ 总分暂不出分；后续可随时使用“仅重新判分”补充裁判。",
+                          "Without consent, open cases are marked skipped / judge_consent_missing and total AIQ is deferred; you can run Regrade Only later.",
+                        )}
                       </Text>
                     )}
                   </YStack>
                 </YStack>
               ) : (
                 <Text fontSize={12} color="color" opacity={0.75}>
-                  已选择跳过开放题裁判：本次评测不会向任何 Judge Provider
-                  发送请求，开放题将走 Core 的 skipped / judge_consent_missing。
+                  {tr(
+                    "已选择跳过开放题裁判：本次评测不会向任何 Judge Provider 发送请求，开放题将走 Core 的 skipped / judge_consent_missing。",
+                    "Judge skipped: no requests will be sent to any Judge provider; open cases will be recorded as skipped / judge_consent_missing.",
+                  )}
                 </Text>
               )}
 
@@ -758,7 +813,9 @@ export default function BenchmarkWorkbenchScreen() {
                   }
                 >
                   <Text fontSize={15} fontWeight="700" color="accentColor">
-                    {wb.isRunning ? "跑分执行中..." : "开始跑分"}
+                    {wb.isRunning
+                      ? tr("跑分执行中...", "Running...")
+                      : tr("开始跑分", "Start Benchmark")}
                   </Text>
                 </Button>
                 {wb.isRunning && (
@@ -770,7 +827,7 @@ export default function BenchmarkWorkbenchScreen() {
                     backgroundColor="#EF4444"
                   >
                     <Text fontSize={14} fontWeight="700" color="#FFFFFF">
-                      停止并保存断点
+                      {tr("停止并保存断点", "Stop & Checkpoint")}
                     </Text>
                   </Button>
                 )}
@@ -788,22 +845,27 @@ export default function BenchmarkWorkbenchScreen() {
             >
               <XStack justifyContent="space-between" alignItems="center">
                 <Text fontSize={16} fontWeight="700" color="color">
-                  3. 断点续测与仅重新判分
+                  {tr("3. 断点续测与仅重新判分", "3. Checkpoints & Regrade Only")}
                 </Text>
                 <Text fontSize={12} color="color" opacity={0.7}>
-                  {wb.recoverableRuns.length} 条可恢复记录
+                  {tr(
+                    `${wb.recoverableRuns.length} 条可恢复记录`,
+                    `${wb.recoverableRuns.length} recoverable`,
+                  )}
                 </Text>
               </XStack>
 
               {wb.recoverableRuns.length === 0 ? (
                 <Text fontSize={12} color="color" opacity={0.7}>
-                  暂无未完成断点或待重判的本地记录。运行中点击“停止并保存断点”，或未授权裁判完成
-                  AIQ 评测后，对应记录会自动出现在此处。
+                  {tr(
+                    "暂无未完成断点或待重判的本地记录。运行中点击“停止并保存断点”，或未授权裁判完成 AIQ 评测后，对应记录会自动出现在此处。",
+                    "No checkpoints or ungraded runs yet. Stop a run mid-flight or finish an AIQ run without Judge consent to manage recovery here.",
+                  )}
                 </Text>
               ) : (
                 <YStack gap={10}>
                   {wb.recoverableRuns.map((item) => {
-                    const statusMeta = getRunStatusLabel(item.run.status);
+                    const statusMeta = getRunStatusLabel(item.run.status, locale);
                     return (
                       <YStack
                         key={item.run.runId}
@@ -840,8 +902,9 @@ export default function BenchmarkWorkbenchScreen() {
                           {item.reasonSummary}
                         </Text>
                         <Text fontSize={11} color="color" opacity={0.6}>
-                          Run ID: {item.run.runId} · 进度 {item.completedUnits}/
-                          {item.totalUnits} · 开始于{" "}
+                          Run ID: {item.run.runId} · {tr("进度", "Progress")}{" "}
+                          {item.completedUnits}/{item.totalUnits} ·{" "}
+                          {tr("开始于", "Started")}{" "}
                           {formatShortTime(item.run.startedAt)}
                         </Text>
 
@@ -862,7 +925,7 @@ export default function BenchmarkWorkbenchScreen() {
                                 fontWeight="700"
                                 color="accentColor"
                               >
-                                从断点续测 (continue_pending)
+                                {tr("从断点续测 (continue_pending)", "Resume (continue_pending)")}
                               </Text>
                             </Button>
                           )}
@@ -882,7 +945,7 @@ export default function BenchmarkWorkbenchScreen() {
                                 fontWeight="700"
                                 color="#FFFFFF"
                               >
-                                仅重新判分 (regrade_only)
+                                {tr("仅重新判分 (regrade_only)", "Regrade Only")}
                               </Text>
                             </Button>
                           )}
@@ -896,7 +959,7 @@ export default function BenchmarkWorkbenchScreen() {
                               borderColor="borderColor"
                             >
                               <Text fontSize={12} color="color" fontWeight="600">
-                                查看报告
+                                {tr("查看报告", "Open Report")}
                               </Text>
                             </Button>
                           </Link>
@@ -913,7 +976,7 @@ export default function BenchmarkWorkbenchScreen() {
                             borderColor="#EF4444"
                           >
                             <Text fontSize={12} color="#EF4444" fontWeight="600">
-                              丢弃断点
+                              {tr("丢弃断点", "Discard")}
                             </Text>
                           </Button>
                         </XStack>
@@ -939,7 +1002,7 @@ export default function BenchmarkWorkbenchScreen() {
               <XStack justifyContent="space-between" alignItems="center" gap={8}>
                 <YStack gap={2} flex={1}>
                   <Text fontSize={16} fontWeight="700" color="color">
-                    实时跑分遥测仪表盘
+                    {tr("实时跑分遥测仪表盘", "Live Telemetry Dashboard")}
                   </Text>
                   <Text fontSize={12} color="color" opacity={0.8}>
                     {currentStageText}
@@ -961,11 +1024,12 @@ export default function BenchmarkWorkbenchScreen() {
               <YStack gap={6}>
                 <XStack justifyContent="space-between" alignItems="center">
                   <Text fontSize={12} fontWeight="600" color="color" opacity={0.85}>
-                    完成进度：{wb.liveSnapshot.completedLogicalUnits} /{" "}
+                    {tr("完成进度：", "Progress: ")}
+                    {wb.liveSnapshot.completedLogicalUnits} /{" "}
                     {wb.liveSnapshot.totalLogicalUnits > 0
                       ? wb.liveSnapshot.totalLogicalUnits
                       : wb.plannedLogicalUnits}{" "}
-                    逻辑单元
+                    {tr("逻辑单元", "units")}
                   </Text>
                   <Text fontSize={14} fontWeight="700" color="color">
                     {wb.liveSnapshot.percentComplete}%
@@ -1002,7 +1066,7 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
-                    TTFT (首字延迟)
+                    {tr("TTFT (首字延迟)", "TTFT (First Token)")}
                   </Text>
                   <Text fontSize={20} fontWeight="700" color="color">
                     {ttftDisplay}
@@ -1023,7 +1087,7 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
-                    Throughput (吞吐速率)
+                    {tr("Throughput (吞吐速率)", "Throughput")}
                   </Text>
                   <Text fontSize={20} fontWeight="700" color="color">
                     {throughputDisplay}
@@ -1044,7 +1108,7 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
-                    Total Latency (总耗时)
+                    {tr("Total Latency (总耗时)", "Total Latency")}
                   </Text>
                   <Text fontSize={20} fontWeight="700" color="color">
                     {latencyDisplay}
@@ -1065,7 +1129,7 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
-                    Success Rate (成功率)
+                    {tr("Success Rate (成功率)", "Success Rate")}
                   </Text>
                   <Text fontSize={20} fontWeight="700" color="color">
                     {successDisplay}
@@ -1086,7 +1150,7 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={11} fontWeight="600" color="color" opacity={0.7}>
-                    实时流式接收
+                    {tr("实时流式接收", "Live Stream Buffer")}
                   </Text>
                   <Text fontSize={20} fontWeight="700" color="color">
                     {streamDisplay}
@@ -1108,16 +1172,14 @@ export default function BenchmarkWorkbenchScreen() {
                   gap={4}
                 >
                   <Text fontSize={13} fontWeight="700" color="#F59E0B">
-                    限流 / 异常退避等待中 ({wb.liveSnapshot.retryNotice.errorCode})
+                    {tr("限流 / 异常退避等待中", "Rate Limit / Retry Backoff")} (
+                    {wb.liveSnapshot.retryNotice.errorCode})
                   </Text>
                   <Text fontSize={12} color="color" opacity={0.85}>
-                    题目「{wb.liveSnapshot.retryNotice.caseTitle}」将在约{" "}
-                    {Math.max(
-                      1,
-                      Math.ceil(wb.liveSnapshot.retryNotice.delayMs / 1000),
-                    )}{" "}
-                    秒后自动发起第 #{wb.liveSnapshot.retryNotice.nextAttempt}{" "}
-                    次尝试。
+                    {tr(
+                      `题目「${wb.liveSnapshot.retryNotice.caseTitle}」将在约 ${Math.max(1, Math.ceil(wb.liveSnapshot.retryNotice.delayMs / 1000))} 秒后自动发起第 #${wb.liveSnapshot.retryNotice.nextAttempt} 次尝试。`,
+                      `Case "${wb.liveSnapshot.retryNotice.caseTitle}" will retry (attempt #${wb.liveSnapshot.retryNotice.nextAttempt}) in ~${Math.max(1, Math.ceil(wb.liveSnapshot.retryNotice.delayMs / 1000))}s.`,
+                    )}
                   </Text>
                 </YStack>
               )}
@@ -1144,7 +1206,7 @@ export default function BenchmarkWorkbenchScreen() {
                       <Link href="/providers" asChild>
                         <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
                           <Text fontSize={11} fontWeight="700" color="accentColor">
-                            前往模型配置页
+                            {tr("前往模型配置页", "Open Providers")}
                           </Text>
                         </Button>
                       </Link>
@@ -1154,7 +1216,8 @@ export default function BenchmarkWorkbenchScreen() {
                     {wb.activeError.detail}
                   </Text>
                   <Text fontSize={12} color="#F59E0B">
-                    处理建议：{wb.activeError.actionHint}
+                    {tr("处理建议：", "Hint: ")}
+                    {wb.activeError.actionHint}
                   </Text>
                 </YStack>
               )}
@@ -1182,18 +1245,20 @@ export default function BenchmarkWorkbenchScreen() {
                 >
                   <YStack gap={2}>
                     <Text fontSize={16} fontWeight="700" color="color">
-                      最近跑分摘要 · {wb.lastCompletedRun.plan.provider.displayName}
+                      {tr("最近跑分摘要", "Latest Run Summary")} ·{" "}
+                      {wb.lastCompletedRun.plan.provider.displayName}
                     </Text>
                     <Text fontSize={12} color="color" opacity={0.75}>
-                      Run ID: {wb.lastCompletedRun.runId} · 状态：
-                      {getRunStatusLabel(wb.lastCompletedRun.status).text}
+                      Run ID: {wb.lastCompletedRun.runId} ·{" "}
+                      {tr("状态：", "Status: ")}
+                      {getRunStatusLabel(wb.lastCompletedRun.status, locale).text}
                     </Text>
                   </YStack>
                   {wb.lastCompletedReportHref !== null && (
                     <Link href={wb.lastCompletedReportHref} asChild>
                       <Button backgroundColor="accentBackground">
                         <Text fontSize={13} fontWeight="700" color="accentColor">
-                          查看详细评测报告 →
+                          {tr("查看详细评测报告 →", "Open Full Report →")}
                         </Text>
                       </Button>
                     </Link>
@@ -1271,7 +1336,7 @@ export default function BenchmarkWorkbenchScreen() {
                       gap={2}
                     >
                       <Text fontSize={11} color="color" opacity={0.7}>
-                        AIQ 总分 ({wb.lastCompletedRun.aiqScore.algorithmVersion})
+                        {tr("AIQ 总分", "Total AIQ")} ({wb.lastCompletedRun.aiqScore.algorithmVersion})
                       </Text>
                       <Text
                         fontSize={18}
@@ -1285,14 +1350,14 @@ export default function BenchmarkWorkbenchScreen() {
                         {wb.lastCompletedRun.aiqScore.eligible &&
                         wb.lastCompletedRun.aiqScore.totalAIQ !== null
                           ? `${wb.lastCompletedRun.aiqScore.totalAIQ} / 100`
-                          : "暂不出总分 (Ineligible)"}
+                          : tr("暂不出总分 (Ineligible)", "Ineligible (Incomplete)")}
                       </Text>
                       {!wb.lastCompletedRun.aiqScore.eligible && (
                         <Text fontSize={11} color="#F59E0B">
-                          缺失维度：
+                          {tr("缺失维度：", "Missing: ")}
                           {wb.lastCompletedRun.aiqScore.missingDimensions
-                            .map((d) => AIQ_DIMENSION_LABELS[d])
-                            .join("、")}
+                            .map((d) => getDimensionLabel(d, locale, true))
+                            .join(isEn ? ", " : "、")}
                         </Text>
                       )}
                     </YStack>
@@ -1312,17 +1377,19 @@ export default function BenchmarkWorkbenchScreen() {
             >
               <XStack justifyContent="space-between" alignItems="center">
                 <Text fontSize={16} fontWeight="700" color="color">
-                  实时结构化事件时间线
+                  {tr("实时结构化事件时间线", "Live Event Timeline")}
                 </Text>
                 <Text fontSize={11} color="color" opacity={0.65}>
-                  最近 8 条 · 不含密钥与原文片段
+                  {tr("最近 8 条 · 不含密钥与原文片段", "Last 8 events · Zero secrets")}
                 </Text>
               </XStack>
 
               {wb.liveSnapshot.timeline.length === 0 ? (
                 <Text fontSize={12} color="color" opacity={0.65}>
-                  点击“开始跑分”后，此处将实时记录启动、首字响应 (TTFT)、单题完成、429
-                  退避计划、Checkpoint 落盘与判分事件。
+                  {tr(
+                    "点击“开始跑分”后，此处将实时记录启动、首字响应 (TTFT)、单题完成、429 退避计划、Checkpoint 落盘与判分事件。",
+                    "Tap Start Benchmark to stream real-time start, TTFT, case completion, 429 retry backoff, checkpoint, and grading events here.",
+                  )}
                 </Text>
               ) : (
                 <YStack gap={6}>

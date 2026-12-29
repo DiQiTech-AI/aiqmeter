@@ -11,6 +11,7 @@ export interface ChartSeriesStyle {
   readonly fill: string;
   readonly dashArray?: string;
   readonly patternLabel: string;
+  readonly patternLabelEn: string;
 }
 
 /**
@@ -23,6 +24,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     stroke: "#38BDF8",
     fill: "#38BDF8",
     patternLabel: "实线",
+    patternLabelEn: "Solid",
   },
   {
     id: "amber",
@@ -30,6 +32,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     fill: "#F59E0B",
     dashArray: "7 4",
     patternLabel: "虚线",
+    patternLabelEn: "Dashed",
   },
   {
     id: "emerald",
@@ -37,6 +40,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     fill: "#10B981",
     dashArray: "2 4",
     patternLabel: "点线",
+    patternLabelEn: "Dotted",
   },
   {
     id: "violet",
@@ -44,6 +48,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     fill: "#A855F7",
     dashArray: "9 3 2 3",
     patternLabel: "点划线",
+    patternLabelEn: "Dash-Dot",
   },
   {
     id: "rose",
@@ -51,6 +56,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     fill: "#FB7185",
     dashArray: "12 4",
     patternLabel: "长虚线",
+    patternLabelEn: "Long Dash",
   },
   {
     id: "teal",
@@ -58,6 +64,7 @@ export const CHART_SERIES_PALETTE: readonly ChartSeriesStyle[] = [
     fill: "#14B8A6",
     dashArray: "4 2",
     patternLabel: "密虚线",
+    patternLabelEn: "Dense Dash",
   },
 ];
 

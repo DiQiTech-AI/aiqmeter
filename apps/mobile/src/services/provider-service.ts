@@ -41,7 +41,9 @@ export type ProviderCatalogId =
 export interface ModelOptionMeta {
   readonly id: string;
   readonly label: string;
+  readonly labelEn: string;
   readonly tag?: string;
+  readonly tagEn?: string;
 }
 
 export interface ProviderCatalogEntry {
@@ -49,9 +51,12 @@ export interface ProviderCatalogEntry {
   readonly protocolKind: ConfigurableProviderKind;
   readonly region: ProviderRegion;
   readonly label: string;
+  readonly labelEn: string;
   readonly shortLabel: string;
+  readonly shortLabelEn: string;
   readonly defaultBaseUrl: string;
   readonly apiKeyPlaceholder: string;
+  readonly apiKeyPlaceholderEn: string;
   readonly models: readonly ModelOptionMeta[];
   readonly requiresCustomBaseUrl: boolean;
   readonly supportsOrganization: boolean;
@@ -66,14 +71,17 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "deepseek",
     region: "domestic",
     label: "DeepSeek（深度求索）",
+    labelEn: "DeepSeek",
     shortLabel: "DeepSeek",
+    shortLabelEn: "DeepSeek",
     defaultBaseUrl: "https://api.deepseek.com",
     apiKeyPlaceholder: "sk-...",
+    apiKeyPlaceholderEn: "sk-...",
     models: [
-      { id: "deepseek-chat", label: "DeepSeek V4 主力对话", tag: "最新主力" },
-      { id: "deepseek-reasoner", label: "DeepSeek 深度推理", tag: "深度推理" },
-      { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro 旗舰", tag: "旗舰" },
-      { id: "deepseek-flash", label: "DeepSeek Flash 1M 上下文", tag: "极速" },
+      { id: "deepseek-chat", label: "DeepSeek V4 主力对话", labelEn: "DeepSeek V4 Flagship Chat", tag: "最新主力", tagEn: "Latest" },
+      { id: "deepseek-reasoner", label: "DeepSeek 深度推理", labelEn: "DeepSeek Deep Reasoning", tag: "深度推理", tagEn: "Reasoning" },
+      { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro 旗舰", labelEn: "DeepSeek V4 Pro Flagship", tag: "旗舰", tagEn: "Flagship" },
+      { id: "deepseek-flash", label: "DeepSeek Flash 1M 上下文", labelEn: "DeepSeek Flash 1M Context", tag: "极速", tagEn: "Fast" },
     ],
     requiresCustomBaseUrl: false,
     supportsOrganization: false,
@@ -83,15 +91,18 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "阿里云百炼 · 通义千问 Qwen",
+    labelEn: "Alibaba Cloud · Qwen (DashScope)",
     shortLabel: "通义千问",
+    shortLabelEn: "Qwen",
     defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
     apiKeyPlaceholder: "sk-...",
+    apiKeyPlaceholderEn: "sk-...",
     models: [
-      { id: "qwen3.5-plus", label: "Qwen3.5 Plus 最新主力", tag: "最新主力" },
-      { id: "qwen-max", label: "Qwen Max 旗舰通用", tag: "旗舰" },
-      { id: "qwen3-coder-plus", label: "Qwen3 Coder Plus 编程专精", tag: "编程" },
-      { id: "qwen-plus", label: "Qwen Plus 均衡性价比", tag: "均衡" },
-      { id: "qwen-turbo", label: "Qwen Turbo 轻量极速", tag: "极速" },
+      { id: "qwen3.5-plus", label: "Qwen3.5 Plus 最新主力", labelEn: "Qwen3.5 Plus Latest", tag: "最新主力", tagEn: "Latest" },
+      { id: "qwen-max", label: "Qwen Max 旗舰通用", labelEn: "Qwen Max Flagship", tag: "旗舰", tagEn: "Flagship" },
+      { id: "qwen3-coder-plus", label: "Qwen3 Coder Plus 编程专精", labelEn: "Qwen3 Coder Plus Coding", tag: "编程", tagEn: "Coding" },
+      { id: "qwen-plus", label: "Qwen Plus 均衡性价比", labelEn: "Qwen Plus Balanced", tag: "均衡", tagEn: "Balanced" },
+      { id: "qwen-turbo", label: "Qwen Turbo 轻量极速", labelEn: "Qwen Turbo Fast", tag: "极速", tagEn: "Fast" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -101,14 +112,17 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "智谱 AI · GLM (BigModel)",
+    labelEn: "Zhipu AI · GLM (BigModel)",
     shortLabel: "智谱 GLM",
+    shortLabelEn: "Zhipu GLM",
     defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4",
     apiKeyPlaceholder: "输入智谱 API Key",
+    apiKeyPlaceholderEn: "Enter Zhipu API Key",
     models: [
-      { id: "glm-5.3", label: "GLM-5.3 最新旗舰推理", tag: "最新旗舰" },
-      { id: "glm-5.1", label: "GLM-5.1 高阶多模态", tag: "高阶" },
-      { id: "glm-5", label: "GLM-5 旗舰通用", tag: "旗舰" },
-      { id: "glm-4.7", label: "GLM-4.7 高性价比主力", tag: "高性价比" },
+      { id: "glm-5.3", label: "GLM-5.3 最新旗舰推理", labelEn: "GLM-5.3 Flagship Reasoning", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "glm-5.1", label: "GLM-5.1 高阶多模态", labelEn: "GLM-5.1 Multimodal", tag: "高阶", tagEn: "Pro" },
+      { id: "glm-5", label: "GLM-5 旗舰通用", labelEn: "GLM-5 General Flagship", tag: "旗舰", tagEn: "Flagship" },
+      { id: "glm-4.7", label: "GLM-4.7 高性价比主力", labelEn: "GLM-4.7 Value Workhorse", tag: "高性价比", tagEn: "Value" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -118,13 +132,16 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "月之暗面 · Kimi (Moonshot)",
+    labelEn: "Moonshot AI · Kimi",
     shortLabel: "Kimi",
+    shortLabelEn: "Kimi",
     defaultBaseUrl: "https://api.moonshot.cn/v1",
     apiKeyPlaceholder: "sk-...",
+    apiKeyPlaceholderEn: "sk-...",
     models: [
-      { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro 旗舰 1M 上下文", tag: "最新旗舰" },
-      { id: "kimi-k3.1-pro-highspeed", label: "Kimi K3.1 Pro 高速版", tag: "高速" },
-      { id: "kimi-k3.2-flash", label: "Kimi K3.2 Flash 轻量多模态", tag: "极速" },
+      { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro 旗舰 1M 上下文", labelEn: "Kimi K3.1 Pro 1M Context", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "kimi-k3.1-pro-highspeed", label: "Kimi K3.1 Pro 高速版", labelEn: "Kimi K3.1 Pro High-Speed", tag: "高速", tagEn: "Fast" },
+      { id: "kimi-k3.2-flash", label: "Kimi K3.2 Flash 轻量多模态", labelEn: "Kimi K3.2 Flash Multimodal", tag: "极速", tagEn: "Fast" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -134,13 +151,16 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "火山引擎 · 豆包 Doubao (方舟)",
+    labelEn: "Volcengine Ark · Doubao",
     shortLabel: "豆包",
+    shortLabelEn: "Doubao",
     defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3",
     apiKeyPlaceholder: "输入火山方舟 API Key",
+    apiKeyPlaceholderEn: "Enter Volcengine Ark API Key",
     models: [
-      { id: "doubao-seed-2-2-turbo-261215", label: "豆包 Seed 2.2 Turbo 最新", tag: "最新主力" },
-      { id: "doubao-seed-1-8", label: "豆包 Seed 1.8 均衡旗舰", tag: "旗舰" },
-      { id: "doubao-seed-1-6-thinking", label: "豆包 Seed 1.6 深度思考", tag: "深度推理" },
+      { id: "doubao-seed-2-2-turbo-261215", label: "豆包 Seed 2.2 Turbo 最新", labelEn: "Doubao Seed 2.2 Turbo Latest", tag: "最新主力", tagEn: "Latest" },
+      { id: "doubao-seed-1-8", label: "豆包 Seed 1.8 均衡旗舰", labelEn: "Doubao Seed 1.8 Flagship", tag: "旗舰", tagEn: "Flagship" },
+      { id: "doubao-seed-1-6-thinking", label: "豆包 Seed 1.6 深度思考", labelEn: "Doubao Seed 1.6 Thinking", tag: "深度推理", tagEn: "Reasoning" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -150,14 +170,17 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "MiniMax",
+    labelEn: "MiniMax",
     shortLabel: "MiniMax",
+    shortLabelEn: "MiniMax",
     defaultBaseUrl: "https://api.minimax.chat/v1",
     apiKeyPlaceholder: "输入 MiniMax API Key",
+    apiKeyPlaceholderEn: "Enter MiniMax API Key",
     models: [
-      { id: "MiniMax-M4", label: "MiniMax M4 最新旗舰", tag: "最新旗舰" },
-      { id: "MiniMax-M4-Highspeed", label: "MiniMax M4 极速版", tag: "极速" },
-      { id: "MiniMax-M3.1-Flash", label: "MiniMax M3.1 Flash 轻量高速", tag: "高性价比" },
-      { id: "MiniMax-M3", label: "MiniMax M3 均衡主力", tag: "均衡" },
+      { id: "MiniMax-M4", label: "MiniMax M4 最新旗舰", labelEn: "MiniMax M4 Latest Flagship", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "MiniMax-M4-Highspeed", label: "MiniMax M4 极速版", labelEn: "MiniMax M4 High-Speed", tag: "极速", tagEn: "Fast" },
+      { id: "MiniMax-M3.1-Flash", label: "MiniMax M3.1 Flash 轻量高速", labelEn: "MiniMax M3.1 Flash Fast", tag: "高性价比", tagEn: "Value" },
+      { id: "MiniMax-M3", label: "MiniMax M3 均衡主力", labelEn: "MiniMax M3 Balanced", tag: "均衡", tagEn: "Balanced" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -167,13 +190,16 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "domestic",
     label: "硅基流动 · SiliconFlow",
+    labelEn: "SiliconFlow",
     shortLabel: "SiliconFlow",
+    shortLabelEn: "SiliconFlow",
     defaultBaseUrl: "https://api.siliconflow.cn/v1",
     apiKeyPlaceholder: "sk-...",
+    apiKeyPlaceholderEn: "sk-...",
     models: [
-      { id: "deepseek-ai/DeepSeek-R1", label: "DeepSeek-R1 满血推理", tag: "深度推理" },
-      { id: "deepseek-ai/DeepSeek-V3", label: "DeepSeek-V3 通用主力", tag: "热门" },
-      { id: "Qwen/Qwen3-235B-A22B", label: "Qwen3 235B 开源旗舰", tag: "开源旗舰" },
+      { id: "deepseek-ai/DeepSeek-R1", label: "DeepSeek-R1 满血推理", labelEn: "DeepSeek-R1 Full Reasoning", tag: "深度推理", tagEn: "Reasoning" },
+      { id: "deepseek-ai/DeepSeek-V3", label: "DeepSeek-V3 通用主力", labelEn: "DeepSeek-V3 General", tag: "热门", tagEn: "Popular" },
+      { id: "Qwen/Qwen3-235B-A22B", label: "Qwen3 235B 开源旗舰", labelEn: "Qwen3 235B Open Flagship", tag: "开源旗舰", tagEn: "Open" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -185,16 +211,19 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai",
     region: "international",
     label: "OpenAI",
+    labelEn: "OpenAI",
     shortLabel: "OpenAI",
+    shortLabelEn: "OpenAI",
     defaultBaseUrl: "https://api.openai.com",
     apiKeyPlaceholder: "sk-...",
+    apiKeyPlaceholderEn: "sk-...",
     models: [
-      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra 旗舰推理编程", tag: "最新旗舰" },
-      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol 均衡主力", tag: "主力" },
-      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra 视觉高效", tag: "高效" },
-      { id: "gpt-6-luna", label: "GPT-6 Luna 轻量高性价比", tag: "极速" },
-      { id: "gpt-4.1", label: "GPT-4.1 经典兼容", tag: "经典" },
-      { id: "o4-mini", label: "o4-mini 轻量推理", tag: "推理" },
+      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra 旗舰推理编程", labelEn: "GPT-6.3 Astra Flagship Reasoning & Coding", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol 均衡主力", labelEn: "GPT-6.2 Sol Balanced", tag: "主力", tagEn: "Main" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra 视觉高效", labelEn: "GPT-6.1 Terra Vision Efficient", tag: "高效", tagEn: "Efficient" },
+      { id: "gpt-6-luna", label: "GPT-6 Luna 轻量高性价比", labelEn: "GPT-6 Luna Fast & Value", tag: "极速", tagEn: "Fast" },
+      { id: "gpt-4.1", label: "GPT-4.1 经典兼容", labelEn: "GPT-4.1 Classic Compatible", tag: "经典", tagEn: "Classic" },
+      { id: "o4-mini", label: "o4-mini 轻量推理", labelEn: "o4-mini Compact Reasoning", tag: "推理", tagEn: "Reasoning" },
     ],
     requiresCustomBaseUrl: false,
     supportsOrganization: true,
@@ -204,15 +233,18 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "anthropic",
     region: "international",
     label: "Anthropic Claude",
+    labelEn: "Anthropic Claude",
     shortLabel: "Claude",
+    shortLabelEn: "Claude",
     defaultBaseUrl: "https://api.anthropic.com",
     apiKeyPlaceholder: "sk-ant-...",
+    apiKeyPlaceholderEn: "sk-ant-...",
     models: [
-      { id: "claude-opus-5-6", label: "Claude Opus 5.6 顶级旗舰", tag: "最新旗舰" },
-      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 均衡主力", tag: "最新主力" },
-      { id: "claude-fable-5-2", label: "Claude Fable 5.2 深度推理", tag: "深度推理" },
-      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 超低延迟", tag: "极速" },
-      { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5 经典兼容", tag: "经典" },
+      { id: "claude-opus-5-6", label: "Claude Opus 5.6 顶级旗舰", labelEn: "Claude Opus 5.6 Top Flagship", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 均衡主力", labelEn: "Claude Sonnet 5.6 Balanced", tag: "最新主力", tagEn: "Latest" },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2 深度推理", labelEn: "Claude Fable 5.2 Deep Reasoning", tag: "深度推理", tagEn: "Reasoning" },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 超低延迟", labelEn: "Claude Haiku 5.5 Ultra-Low Latency", tag: "极速", tagEn: "Fast" },
+      { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5 经典兼容", labelEn: "Claude Sonnet 4.5 Classic", tag: "经典", tagEn: "Classic" },
     ],
     requiresCustomBaseUrl: false,
     supportsOrganization: false,
@@ -222,15 +254,18 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "google",
     region: "international",
     label: "Google Gemini",
+    labelEn: "Google Gemini",
     shortLabel: "Gemini",
+    shortLabelEn: "Gemini",
     defaultBaseUrl: "https://generativelanguage.googleapis.com",
     apiKeyPlaceholder: "AIza...",
+    apiKeyPlaceholderEn: "AIza...",
     models: [
-      { id: "gemini-4-carbon", label: "Gemini 4 Carbon 顶级旗舰", tag: "最新旗舰" },
-      { id: "gemini-4-neon", label: "Gemini 4 Neon 高速旗舰", tag: "最新主力" },
-      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash 高速多模态", tag: "极速" },
-      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite 超低成本", tag: "高性价比" },
-      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro 经典兼容", tag: "经典" },
+      { id: "gemini-4-carbon", label: "Gemini 4 Carbon 顶级旗舰", labelEn: "Gemini 4 Carbon Top Flagship", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon 高速旗舰", labelEn: "Gemini 4 Neon Fast Flagship", tag: "最新主力", tagEn: "Latest" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash 高速多模态", labelEn: "Gemini 3.8 Flash Multimodal", tag: "极速", tagEn: "Fast" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite 超低成本", labelEn: "Gemini 3.5 Flash Lite Value", tag: "高性价比", tagEn: "Value" },
+      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro 经典兼容", labelEn: "Gemini 2.5 Pro Classic", tag: "经典", tagEn: "Classic" },
     ],
     requiresCustomBaseUrl: false,
     supportsOrganization: false,
@@ -240,14 +275,17 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "international",
     label: "xAI · Grok",
+    labelEn: "xAI · Grok",
     shortLabel: "Grok",
+    shortLabelEn: "Grok",
     defaultBaseUrl: "https://api.x.ai/v1",
     apiKeyPlaceholder: "xai-...",
+    apiKeyPlaceholderEn: "xai-...",
     models: [
-      { id: "grok-4.7", label: "Grok 4.7 最新旗舰", tag: "最新旗舰" },
-      { id: "grok-4.6", label: "Grok 4.6 高性能推理", tag: "深度推理" },
-      { id: "grok-4.3", label: "Grok 4.3 1M 上下文", tag: "长上下文" },
-      { id: "grok-4.20", label: "Grok 4.20 逻辑验证", tag: "推理" },
+      { id: "grok-4.7", label: "Grok 4.7 最新旗舰", labelEn: "Grok 4.7 Latest Flagship", tag: "最新旗舰", tagEn: "Flagship" },
+      { id: "grok-4.6", label: "Grok 4.6 高性能推理", labelEn: "Grok 4.6 High-Perf Reasoning", tag: "深度推理", tagEn: "Reasoning" },
+      { id: "grok-4.3", label: "Grok 4.3 1M 上下文", labelEn: "Grok 4.3 1M Context", tag: "长上下文", tagEn: "1M Context" },
+      { id: "grok-4.20", label: "Grok 4.20 逻辑验证", labelEn: "Grok 4.20 Logic Verified", tag: "推理", tagEn: "Reasoning" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -257,15 +295,18 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "international",
     label: "OpenRouter（聚合网关）",
+    labelEn: "OpenRouter (Unified Gateway)",
     shortLabel: "OpenRouter",
+    shortLabelEn: "OpenRouter",
     defaultBaseUrl: "https://openrouter.ai/api/v1",
     apiKeyPlaceholder: "sk-or-...",
+    apiKeyPlaceholderEn: "sk-or-...",
     models: [
-      { id: "openai/gpt-6.3-astra", label: "OpenAI GPT-6.3 Astra", tag: "旗舰" },
-      { id: "anthropic/claude-sonnet-5-6", label: "Claude Sonnet 5.6", tag: "主力" },
-      { id: "google/gemini-4-neon", label: "Gemini 4 Neon", tag: "高速" },
-      { id: "deepseek/deepseek-reasoner", label: "DeepSeek Reasoner", tag: "推理" },
-      { id: "x-ai/grok-4.7", label: "xAI Grok 4.7", tag: "旗舰" },
+      { id: "openai/gpt-6.3-astra", label: "OpenAI GPT-6.3 Astra", labelEn: "OpenAI GPT-6.3 Astra", tag: "旗舰", tagEn: "Flagship" },
+      { id: "anthropic/claude-sonnet-5-6", label: "Claude Sonnet 5.6", labelEn: "Claude Sonnet 5.6", tag: "主力", tagEn: "Main" },
+      { id: "google/gemini-4-neon", label: "Gemini 4 Neon", labelEn: "Gemini 4 Neon", tag: "高速", tagEn: "Fast" },
+      { id: "deepseek/deepseek-reasoner", label: "DeepSeek Reasoner", labelEn: "DeepSeek Reasoner", tag: "推理", tagEn: "Reasoning" },
+      { id: "x-ai/grok-4.7", label: "xAI Grok 4.7", labelEn: "xAI Grok 4.7", tag: "旗舰", tagEn: "Flagship" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -277,13 +318,16 @@ export const PROVIDER_CATALOG: Readonly<
     protocolKind: "openai_compatible",
     region: "custom",
     label: "自定义 OpenAI-Compatible / 本地模型",
+    labelEn: "Custom OpenAI-Compatible / Local Runtime",
     shortLabel: "自定义接口",
+    shortLabelEn: "Custom",
     defaultBaseUrl: "http://127.0.0.1:8000/v1",
     apiKeyPlaceholder: "sk-... 或本地任意占位 Key",
+    apiKeyPlaceholderEn: "sk-... or any placeholder for local runtime",
     models: [
-      { id: "Qwen3.8-Flash-Next-oQ4e-mtp", label: "本地 oMLX Qwen3.8 Flash", tag: "本地" },
-      { id: "Qwen4-35B-A3B-oQ8e-mtp", label: "本地 oMLX Qwen4 35B", tag: "本地" },
-      { id: "llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct", tag: "开源" },
+      { id: "Qwen3.8-Flash-Next-oQ4e-mtp", label: "本地 oMLX Qwen3.8 Flash", labelEn: "Local oMLX Qwen3.8 Flash", tag: "本地", tagEn: "Local" },
+      { id: "Qwen4-35B-A3B-oQ8e-mtp", label: "本地 oMLX Qwen4 35B", labelEn: "Local oMLX Qwen4 35B", tag: "本地", tagEn: "Local" },
+      { id: "llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct", labelEn: "Llama 3.3 70B Instruct", tag: "开源", tagEn: "Open" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: true,
@@ -725,6 +769,7 @@ export async function saveProvider(
     return {
       schemaVersion: 1,
       theme: current.theme,
+      locale: current.locale,
       providers: updatedList,
       ...(current.defaultJudgeProviderId !== undefined
         ? { defaultJudgeProviderId: current.defaultJudgeProviderId }
@@ -755,6 +800,7 @@ export async function deleteProvider(
     return {
       schemaVersion: 1,
       theme: current.theme,
+      locale: current.locale,
       providers: nextProviders,
       ...(nextJudgeId !== undefined
         ? { defaultJudgeProviderId: nextJudgeId }
@@ -791,7 +837,22 @@ export interface ConnectivityDiagnostics {
   readonly rawResult: ConnectivityCheckResult;
 }
 
-export function formatTokenSourceLabel(source: TokenCountSource): string {
+export function formatTokenSourceLabel(
+  source: TokenCountSource,
+  locale: "zh" | "en" = "zh",
+): string {
+  if (locale === "en") {
+    switch (source) {
+      case "provider_usage":
+        return "Provider Usage (exact)";
+      case "exact_tokenizer":
+        return "Exact Tokenizer";
+      case "estimated_tokenizer":
+        return "Estimated Tokenizer";
+      case "unavailable":
+        return "Usage Unavailable";
+    }
+  }
   switch (source) {
     case "provider_usage":
       return "厂商 Usage 精确返回";
@@ -806,7 +867,18 @@ export function formatTokenSourceLabel(source: TokenCountSource): string {
 
 export function formatConnectionModeLabel(
   mode: ConnectionRoute["mode"] | "local",
+  locale: "zh" | "en" = "zh",
 ): string {
+  if (locale === "en") {
+    switch (mode) {
+      case "direct":
+        return "Direct";
+      case "cors_proxy":
+        return "CORS Proxy";
+      case "local":
+        return "Local Runtime";
+    }
+  }
   switch (mode) {
     case "direct":
       return "直连 (direct)";

@@ -3,13 +3,13 @@ import { Link, useFocusEffect } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { RunResult, TokenCountSource } from "@aiqmeter/core";
 import {
-  AIQ_DIMENSION_META,
   AIQ_DIMENSION_ORDER,
   PerformanceBarChart,
   RadarChart,
   aiqScoreToRadarSeries,
   getSeriesStyle,
 } from "@/components/charts";
+import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
 import {
   formatConnectionModeLabel,
   formatTokenSourceLabel,
@@ -61,21 +61,36 @@ function getSortedCaseSignature(run: RunResult): string {
 
 function evaluateAIQComparability(
   runs: readonly RunResult[],
+  locale: AppLocale,
 ): AIQComparabilityResult {
+  const isEn = locale === "en";
   const reasons: string[] = [];
   if (runs.length < 2) {
-    return { comparable: false, reasons: ["至少选择 2 条运行记录才能进行横向对比。"] };
+    return {
+      comparable: false,
+      reasons: [
+        isEn
+          ? "Select at least 2 runs to compare side by side."
+          : "至少选择 2 条运行记录才能进行横向对比。",
+      ],
+    };
   }
 
   const datasetIds = new Set(runs.map((r) => r.plan.datasetId));
   if (datasetIds.size > 1) {
-    reasons.push(`题库 ID 不一致（${Array.from(datasetIds).join(" vs ")}）`);
+    reasons.push(
+      isEn
+        ? `Dataset ID mismatch (${Array.from(datasetIds).join(" vs ")})`
+        : `题库 ID 不一致（${Array.from(datasetIds).join(" vs ")}）`,
+    );
   }
 
   const datasetVersions = new Set(runs.map((r) => r.plan.datasetVersion));
   if (datasetVersions.size > 1) {
     reasons.push(
-      `题库版本不一致（${Array.from(datasetVersions).map((v) => `v${v}`).join(" vs ")}）`,
+      isEn
+        ? `Dataset version mismatch (${Array.from(datasetVersions).map((v) => `v${v}`).join(" vs ")})`
+        : `题库版本不一致（${Array.from(datasetVersions).map((v) => `v${v}`).join(" vs ")}）`,
     );
   }
 
@@ -83,20 +98,32 @@ function evaluateAIQComparability(
     runs.map((r) => r.aiqScore?.algorithmVersion ?? "missing"),
   );
   if (algoVersions.has("missing")) {
-    reasons.push("存在未包含 AIQ 评分的运行记录");
+    reasons.push(
+      isEn ? "One or more runs have no AIQ score" : "存在未包含 AIQ 评分的运行记录",
+    );
   } else if (algoVersions.size > 1) {
-    reasons.push(`AIQ 算法版本不一致（${Array.from(algoVersions).join(" vs ")}）`);
+    reasons.push(
+      isEn
+        ? `AIQ algorithm mismatch (${Array.from(algoVersions).join(" vs ")})`
+        : `AIQ 算法版本不一致（${Array.from(algoVersions).join(" vs ")}）`,
+    );
   }
 
   const caseSignatures = new Set(runs.map(getSortedCaseSignature));
   if (caseSignatures.size > 1) {
-    reasons.push("评测题目集合不一致（所选运行的 caseIds 不同）");
+    reasons.push(
+      isEn
+        ? "Case set mismatch (selected runs used different caseIds)"
+        : "评测题目集合不一致（所选运行的 caseIds 不同）",
+    );
   }
 
   const roundCounts = new Set(runs.map((r) => r.plan.mode.logicalRounds));
   if (roundCounts.size > 1) {
     reasons.push(
-      `计划逻辑轮次不一致（${Array.from(roundCounts).map((n) => `${n}x`).join(" vs ")}）`,
+      isEn
+        ? `Logical rounds mismatch (${Array.from(roundCounts).map((n) => `${n}x`).join(" vs ")})`
+        : `计划逻辑轮次不一致（${Array.from(roundCounts).map((n) => `${n}x`).join(" vs ")}）`,
     );
   }
 
@@ -104,7 +131,11 @@ function evaluateAIQComparability(
     runs.map((r) => r.plan.comparisonConfig.generationParametersSha256),
   );
   if (genParamHashes.size > 1) {
-    reasons.push("生成参数指纹（generationParametersSha256）不一致");
+    reasons.push(
+      isEn
+        ? "Generation parameters fingerprint mismatch (generationParametersSha256)"
+        : "生成参数指纹（generationParametersSha256）不一致",
+    );
   }
 
   const ineligibleRuns = runs.filter(
@@ -112,9 +143,11 @@ function evaluateAIQComparability(
   );
   if (ineligibleRuns.length > 0) {
     reasons.push(
-      `存在未合格（eligible !== true）的运行：${ineligibleRuns
-        .map((r) => r.plan.provider.displayName)
-        .join("、")}`,
+      isEn
+        ? `Ineligible run(s): ${ineligibleRuns.map((r) => r.plan.provider.displayName).join(", ")}`
+        : `存在未合格（eligible !== true）的运行：${ineligibleRuns
+            .map((r) => r.plan.provider.displayName)
+            .join("、")}`,
     );
   }
 
@@ -149,7 +182,9 @@ function collectRunTokenProfiles(run: RunResult): {
 
 function evaluatePerformanceComparability(
   runs: readonly RunResult[],
+  locale: AppLocale,
 ): PerformanceComparabilityResult {
+  const isEn = locale === "en";
   const latencyReasons: string[] = [];
   const throughputReasons: string[] = [];
   const lowP95SampleRuns: string[] = [];
@@ -157,22 +192,32 @@ function evaluatePerformanceComparability(
   const connectionModes = new Set(runs.map((r) => r.plan.provider.connectionMode));
   if (connectionModes.size > 1) {
     latencyReasons.push(
-      `路由模式不一致（${Array.from(connectionModes)
-        .map((m) => formatConnectionModeLabel(m))
-        .join(" vs ")}）——代理模式包含额外网络转发开销`,
+      isEn
+        ? `Route mismatch (${Array.from(connectionModes)
+            .map((m) => formatConnectionModeLabel(m, locale))
+            .join(" vs ")}) — proxy adds network hop latency`
+        : `路由模式不一致（${Array.from(connectionModes)
+            .map((m) => formatConnectionModeLabel(m, locale))
+            .join(" vs ")}）——代理模式包含额外网络转发开销`,
     );
   }
 
   const platforms = new Set(runs.map((r) => r.plan.platform));
   if (platforms.size > 1) {
-    latencyReasons.push(`运行平台不一致（${Array.from(platforms).join(" vs ")}）`);
+    latencyReasons.push(
+      isEn
+        ? `Platform mismatch (${Array.from(platforms).join(" vs ")})`
+        : `运行平台不一致（${Array.from(platforms).join(" vs ")}）`,
+    );
   }
 
   const warmupPolicies = new Set(
     runs.map((r) => r.plan.comparisonConfig.warmupPolicy),
   );
   if (warmupPolicies.size > 1) {
-    latencyReasons.push("Warmup 排除策略不一致");
+    latencyReasons.push(
+      isEn ? "Warmup exclusion policy mismatch" : "Warmup 排除策略不一致",
+    );
   }
 
   const allSources = new Set<TokenCountSource>();
@@ -195,14 +240,20 @@ function evaluatePerformanceComparability(
 
   if (allSources.size > 1) {
     throughputReasons.push(
-      `Token 计数来源口径不一致（${Array.from(allSources)
-        .map((s) => formatTokenSourceLabel(s))
-        .join(" vs ")}）`,
+      isEn
+        ? `Token count source mismatch (${Array.from(allSources)
+            .map((s) => formatTokenSourceLabel(s, locale))
+            .join(" vs ")})`
+        : `Token 计数来源口径不一致（${Array.from(allSources)
+            .map((s) => formatTokenSourceLabel(s, locale))
+            .join(" vs ")}）`,
     );
   }
   if (allScopes.size > 1) {
     throughputReasons.push(
-      `Token 统计范围不一致（${Array.from(allScopes).join(" vs ")}，含 reasoning 与纯可见输出不可混排）`,
+      isEn
+        ? `Token scope mismatch (${Array.from(allScopes).join(" vs ")})`
+        : `Token 统计范围不一致（${Array.from(allScopes).join(" vs ")}，含 reasoning 与纯可见输出不可混排）`,
     );
   }
 
@@ -217,6 +268,7 @@ function evaluatePerformanceComparability(
 
 export default function CompareScreen() {
   const runtime = useCoreRuntime();
+  const { locale, isEn, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
 
@@ -269,13 +321,13 @@ export default function CompareScreen() {
   );
 
   const aiqCheck = useMemo(
-    () => evaluateAIQComparability(selectedRuns),
-    [selectedRuns],
+    () => evaluateAIQComparability(selectedRuns, locale),
+    [selectedRuns, locale],
   );
 
   const perfCheck = useMemo(
-    () => evaluatePerformanceComparability(selectedRuns),
-    [selectedRuns],
+    () => evaluatePerformanceComparability(selectedRuns, locale),
+    [selectedRuns, locale],
   );
 
   const radarSeries = useMemo(
@@ -325,7 +377,10 @@ export default function CompareScreen() {
           gap={14}
         >
           <Text fontSize={22} fontWeight="700" color="color" textAlign="center">
-            至少需要 2 条跑分记录才能横向对比
+            {tr(
+              "至少需要 2 条跑分记录才能横向对比",
+              "At Least 2 Runs Required to Compare",
+            )}
           </Text>
           <Text
             fontSize={14}
@@ -334,13 +389,16 @@ export default function CompareScreen() {
             textAlign="center"
             lineHeight="21px"
           >
-            当前本地共有 {runs.length} 条历史运行记录。完成至少两次评测后，即可在此按 ADR-002 公平可比性规则叠加 5 维雷达图与性能柱状图。
+            {tr(
+              `当前本地共有 ${runs.length} 条历史运行记录。完成至少两次评测后，即可在此按 ADR-002 公平可比性规则叠加 5 维雷达图与性能柱状图。`,
+              `You currently have ${runs.length} saved run(s). Complete at least 2 benchmarks (or load demo data) to overlay 5D radar charts and performance bars under ADR-002 rules.`,
+            )}
           </Text>
           <XStack gap={12} flexWrap="wrap" justifyContent="center" marginTop={4}>
             <Link href="/benchmark" asChild>
               <Button backgroundColor="accentBackground">
                 <Text color="accentColor" fontWeight="700">
-                  前往跑分工作台
+                  {tr("前往跑分工作台", "Launch Benchmark")}
                 </Text>
               </Button>
             </Link>
@@ -350,7 +408,7 @@ export default function CompareScreen() {
                 borderWidth={1}
                 borderColor="borderColor"
               >
-                <Text color="color">查看已有报告</Text>
+                <Text color="color">{tr("查看已有报告", "View Reports")}</Text>
               </Button>
             </Link>
             <Button
@@ -362,7 +420,7 @@ export default function CompareScreen() {
               }}
             >
               <Text color="#38BDF8" fontWeight="700">
-                载入示例评测数据
+                {tr("载入示例评测数据", "Load Demo Data")}
               </Text>
             </Button>
           </XStack>
@@ -390,10 +448,13 @@ export default function CompareScreen() {
         >
           <YStack gap={2}>
             <Text fontSize={24} fontWeight="700" color="color">
-              多模型横向对比
+              {tr("多模型横向对比", "Multi-Model Comparison")}
             </Text>
             <Text fontSize={13} color="color" opacity={0.75}>
-              勾选 2 个及以上历史运行记录；系统严格执行 ADR-002 同口径可比性校验
+              {tr(
+                "勾选 2 个及以上历史运行记录；系统严格执行 ADR-002 同口径可比性校验",
+                "Select 2+ saved runs; enforced by ADR-002 fair comparability rules",
+              )}
             </Text>
           </YStack>
           <XStack gap={8} flexWrap="wrap">
@@ -404,14 +465,14 @@ export default function CompareScreen() {
                 borderColor="borderColor"
               >
                 <Text color="color" fontSize={13}>
-                  返回报告列表
+                  {tr("返回报告列表", "Reports")}
                 </Text>
               </Button>
             </Link>
             <Link href="/benchmark" asChild>
               <Button backgroundColor="accentBackground">
                 <Text color="accentColor" fontWeight="700" fontSize={13}>
-                  新建跑分
+                  {tr("新建跑分", "New Run")}
                 </Text>
               </Button>
             </Link>
@@ -429,7 +490,10 @@ export default function CompareScreen() {
         >
           <XStack justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={8}>
             <Text fontSize={14} fontWeight="700" color="color">
-              选择待对比的运行记录（已选 {selectedRuns.length} / {runs.length}）
+              {tr(
+                `选择待对比的运行记录（已选 ${selectedRuns.length} / ${runs.length}）`,
+                `Select Runs to Compare (${selectedRuns.length} / ${runs.length} selected)`,
+              )}
             </Text>
             <XStack gap={8}>
               <Button
@@ -440,7 +504,7 @@ export default function CompareScreen() {
                 borderColor="borderColor"
               >
                 <Text fontSize={11} color="color">
-                  选最近 2 条
+                  {tr("选最近 2 条", "Latest 2")}
                 </Text>
               </Button>
               <Button
@@ -451,7 +515,7 @@ export default function CompareScreen() {
                 borderColor="borderColor"
               >
                 <Text fontSize={11} color="color">
-                  清空选择
+                  {tr("清空选择", "Clear")}
                 </Text>
               </Button>
             </XStack>
@@ -509,10 +573,13 @@ export default function CompareScreen() {
             gap={8}
           >
             <Text fontSize={15} fontWeight="700" color="color">
-              请至少勾选 2 条运行记录
+              {tr("请至少勾选 2 条运行记录", "Select at least 2 runs")}
             </Text>
             <Text fontSize={13} color="color" opacity={0.75}>
-              勾选完成后将自动执行 AIQ 雷达可比性校验与性能口径校验。
+              {tr(
+                "勾选完成后将自动执行 AIQ 雷达可比性校验与性能口径校验。",
+                "AIQ radar comparability and performance methodology checks run automatically once 2+ runs are selected.",
+              )}
             </Text>
           </YStack>
         ) : (
@@ -532,13 +599,19 @@ export default function CompareScreen() {
                   gap={8}
                 >
                   <Text fontSize={13} fontWeight="700" color="#D1FAE5">
-                    ✓ AIQ 可比性校验通过：题库、版本、题目集合、轮次、生成参数与算法版本均一致，且全部合格，支持公平叠加对比
+                    {tr(
+                      "✓ AIQ 可比性校验通过：题库、版本、题目集合、轮次、生成参数与算法版本均一致，且全部合格，支持公平叠加对比",
+                      "✓ AIQ Comparability Passed: dataset, version, cases, rounds, parameters, and algorithm match across all eligible runs",
+                    )}
                   </Text>
                 </XStack>
 
                 <RadarChart
-                  title="多模型 5 维能力叠加雷达图"
-                  subtitle="色盲可辨色板 + 区分实/虚线型，支持屏幕阅读器数值表格"
+                  title={tr("多模型 5 维能力叠加雷达图", "Overlaid 5-Dimension Capability Radar")}
+                  subtitle={tr(
+                    "色盲可辨色板 + 区分实/虚线型，支持屏幕阅读器数值表格",
+                    "Colorblind-safe palette + distinct line styles with accessible score table",
+                  )}
                   series={radarSeries}
                 />
               </YStack>
@@ -559,11 +632,14 @@ export default function CompareScreen() {
                     backgroundColor="#92400E"
                   >
                     <Text fontSize={12} fontWeight="700" color="#FEF3C7">
-                      不可直接排名
+                      {tr("不可直接排名", "Not Directly Rankable")}
                     </Text>
                   </XStack>
                   <Text fontSize={15} fontWeight="700" color="color">
-                    AIQ 雷达叠加已禁用（不满足 ADR-002 公平可比前提）
+                    {tr(
+                      "AIQ 雷达叠加已禁用（不满足 ADR-002 公平可比前提）",
+                      "Radar Overlay Disabled (ADR-002 Comparability Mismatch)",
+                    )}
                   </Text>
                 </XStack>
 
@@ -576,7 +652,10 @@ export default function CompareScreen() {
                 </YStack>
 
                 <Text fontSize={12} color="color" opacity={0.75}>
-                  以下仍并排展示各次运行的原始 AIQ 与 5 维数值卡片，仅供参考，请勿据此直接排名：
+                  {tr(
+                    "以下仍并排展示各次运行的原始 AIQ 与 5 维数值卡片，仅供参考，请勿据此直接排名：",
+                    "Raw AIQ and 5D dimension cards are shown side by side for reference only (do not rank directly):",
+                  )}
                 </Text>
 
                 <XStack gap={12} flexWrap="wrap">
@@ -606,7 +685,7 @@ export default function CompareScreen() {
                         </Text>
                         <Text fontSize={11} color="color" opacity={0.7}>
                           {run.plan.datasetId} v{run.plan.datasetVersion} ·{" "}
-                          {run.aiqScore?.algorithmVersion ?? "无 AIQ"} ·{" "}
+                          {run.aiqScore?.algorithmVersion ?? tr("无 AIQ", "No AIQ")} ·{" "}
                           {run.plan.mode.logicalRounds}x
                         </Text>
                         <Text
@@ -616,7 +695,7 @@ export default function CompareScreen() {
                         >
                           {eligible && run.aiqScore?.totalAIQ !== null
                             ? `AIQ ${run.aiqScore.totalAIQ.toFixed(2)}`
-                            : "AIQ N/A (未合格)"}
+                            : tr("AIQ N/A (未合格)", "AIQ N/A (Ineligible)")}
                         </Text>
                         <YStack gap={2} marginTop={4}>
                           {AIQ_DIMENSION_ORDER.map((dim) => {
@@ -626,7 +705,7 @@ export default function CompareScreen() {
                             return (
                               <XStack key={dim} justifyContent="space-between">
                                 <Text fontSize={11} color="color" opacity={0.75}>
-                                  {AIQ_DIMENSION_META[dim].labelZh}
+                                  {getDimensionLabel(dim, locale, true)}
                                 </Text>
                                 <Text fontSize={11} fontWeight="600" color="color">
                                   {val !== null ? val.toFixed(1) : "N/A"}
@@ -655,22 +734,28 @@ export default function CompareScreen() {
                 backgroundColor="backgroundHover"
               >
                 <Text fontSize={14} fontWeight="700" color="#F59E0B">
-                  性能对比口径与样本提示（ADR-002）
+                  {tr(
+                    "性能对比口径与样本提示（ADR-002）",
+                    "Performance Comparability & Sample Notices (ADR-002)",
+                  )}
                 </Text>
                 {perfCheck.latencyReasons.map((r, i) => (
                   <Text key={`lat-${i}`} fontSize={12} color="color" opacity={0.9}>
-                    • [延迟不可直接排名] {r}
+                    • [{tr("延迟不可直接排名", "Latency Not Rankable")}] {r}
                   </Text>
                 ))}
                 {perfCheck.throughputReasons.map((r, i) => (
                   <Text key={`tps-${i}`} fontSize={12} color="color" opacity={0.9}>
-                    • [吞吐口径差异] {r}
+                    • [{tr("吞吐口径差异", "Throughput Methodology Diff")}] {r}
                   </Text>
                 ))}
                 {perfCheck.lowP95SampleRuns.length > 0 ? (
                   <Text fontSize={12} color="#F59E0B">
-                    • [P95 样本不足 (n &lt; 20)] 以下运行的 P95 仅作展示参考，不可下稳定性结论：
-                    {perfCheck.lowP95SampleRuns.join("；")}
+                    •{" "}
+                    {tr(
+                      `[P95 样本不足 (n < 20)] 以下运行的 P95 仅作展示参考，不可下稳定性结论：${perfCheck.lowP95SampleRuns.join("；")}`,
+                      `[Low P95 Sample (n < 20)] P95 is informational only for: ${perfCheck.lowP95SampleRuns.join("; ")}`,
+                    )}
                   </Text>
                 ) : null}
               </YStack>
@@ -679,7 +764,10 @@ export default function CompareScreen() {
             {/* Performance Bar Chart */}
             <PerformanceBarChart
               items={perfBarItems}
-              title="性能横向对比柱状图（TTFT / Throughput / Total Latency / Success Rate）"
+              title={tr(
+                "性能横向对比柱状图（TTFT / Throughput / Total Latency / Success Rate）",
+                "Performance Comparison Bars (TTFT / Throughput / Latency / Success Rate)",
+              )}
             />
 
             {/* Detailed Metric Comparison Table */}
@@ -692,7 +780,7 @@ export default function CompareScreen() {
               backgroundColor="backgroundHover"
             >
               <Text fontSize={15} fontWeight="700" color="color">
-                详细指标横向对比表
+                {tr("详细指标横向对比表", "Detailed Metric Comparison Table")}
               </Text>
 
               <ScrollView horizontal showsHorizontalScrollIndicator>
@@ -703,7 +791,7 @@ export default function CompareScreen() {
                     borderBottomColor="borderColor"
                   >
                     <Text width={150} fontSize={12} fontWeight="700" color="color" opacity={0.75}>
-                      指标项
+                      {tr("指标项", "Metric")}
                     </Text>
                     {selectedRuns.map((run, idx) => {
                       const style = getSeriesStyle(idx);
@@ -724,57 +812,75 @@ export default function CompareScreen() {
 
                   {[
                     {
-                      label: "模型标识",
+                      label: tr("模型标识", "Model ID"),
                       render: (r: RunResult) => r.plan.provider.model,
                     },
                     {
-                      label: "路由模式",
+                      label: tr("路由模式", "Route"),
                       render: (r: RunResult) =>
-                        formatConnectionModeLabel(r.plan.provider.connectionMode),
+                        formatConnectionModeLabel(
+                          r.plan.provider.connectionMode,
+                          locale,
+                        ),
                     },
                     {
-                      label: "运行平台 / 轮次",
+                      label: tr("运行平台 / 轮次", "Platform / Rounds"),
                       render: (r: RunResult) =>
                         `${r.plan.platform} · ${r.plan.mode.logicalRounds}x`,
                     },
                     {
-                      label: "题库版本",
+                      label: tr("题库版本", "Suite Version"),
                       render: (r: RunResult) =>
                         `${r.plan.datasetId} v${r.plan.datasetVersion}`,
                     },
                     {
-                      label: "AIQ 总分",
+                      label: tr("AIQ 总分", "Total AIQ"),
                       render: (r: RunResult) =>
                         r.aiqScore?.eligible && r.aiqScore.totalAIQ !== null
                           ? `${r.aiqScore.totalAIQ.toFixed(2)} (${r.aiqScore.algorithmVersion})`
-                          : "N/A (未合格)",
+                          : tr("N/A (未合格)", "N/A (Ineligible)"),
                     },
                     {
-                      label: "TTFT 均值 / P95",
+                      label: tr("TTFT 均值 / P95", "TTFT Mean / P95"),
                       render: (r: RunResult) => {
                         const s = r.performance.ttftMs;
-                        const low = s.sampleCount < 20 ? " [样本不足]" : "";
+                        const low =
+                          s.sampleCount < 20
+                            ? isEn
+                              ? " [low n]"
+                              : " [样本不足]"
+                            : "";
                         return `${formatMetric(s.mean, 0, "ms")} / ${formatMetric(s.p95, 0, "ms")}${low}`;
                       },
                     },
                     {
-                      label: "Throughput 均值 / P95",
+                      label: tr("Throughput 均值 / P95", "Throughput Mean / P95"),
                       render: (r: RunResult) => {
                         const s = r.performance.throughputTokensPerSecond;
-                        const low = s.sampleCount < 20 ? " [样本不足]" : "";
+                        const low =
+                          s.sampleCount < 20
+                            ? isEn
+                              ? " [low n]"
+                              : " [样本不足]"
+                            : "";
                         return `${formatMetric(s.mean, 1, "tok/s")} / ${formatMetric(s.p95, 1, "tok/s")}${low}`;
                       },
                     },
                     {
-                      label: "Total Latency 均值 / P95",
+                      label: tr("Total Latency 均值 / P95", "Latency Mean / P95"),
                       render: (r: RunResult) => {
                         const s = r.performance.totalLatencyMs;
-                        const low = s.sampleCount < 20 ? " [样本不足]" : "";
+                        const low =
+                          s.sampleCount < 20
+                            ? isEn
+                              ? " [low n]"
+                              : " [样本不足]"
+                            : "";
                         return `${formatMetric(s.mean, 0, "ms")} / ${formatMetric(s.p95, 0, "ms")}${low}`;
                       },
                     },
                     {
-                      label: "终态成功率",
+                      label: tr("终态成功率", "Success Rate"),
                       render: (r: RunResult) =>
                         `${formatPercent(r.performance.successRate)} (${r.performance.successfulUnitCount}/${r.performance.eligibleTerminalUnitCount})`,
                     },

@@ -8,8 +8,8 @@ import Svg, {
 } from "react-native-svg";
 import { Button, Text, XStack, YStack, useTheme } from "tamagui";
 import type { AIQDimension, AIQScore } from "@aiqmeter/core";
+import { getDimensionLabel, useI18n } from "@/i18n";
 import {
-  AIQ_DIMENSION_META,
   AIQ_DIMENSION_ORDER,
   computeRadarAxes,
   computeRadarGridPolygons,
@@ -64,11 +64,13 @@ function formatScoreCell(value: number | null): string {
 export function RadarChart({
   series,
   size = 290,
-  title = "5 维能力雷达图",
+  title,
   subtitle,
   defaultShowTable = true,
 }: RadarChartProps) {
   const theme = useTheme();
+  const { locale, isEn, tr } = useI18n();
+  const resolvedTitle = title ?? tr("5 维能力雷达图", "5-Dimension Capability Radar");
   const textColor = theme.color?.val ?? "#F3F6FC";
   const borderColor = theme.borderColor?.val ?? "#243052";
   const [showTable, setShowTable] = useState(defaultShowTable);
@@ -140,7 +142,7 @@ export function RadarChart({
       >
         <YStack gap={2} flexShrink={1}>
           <Text fontSize={14} fontWeight="700" color="color">
-            {title}
+            {resolvedTitle}
           </Text>
           {subtitle ? (
             <Text fontSize={12} color="color" opacity={0.7}>
@@ -156,7 +158,9 @@ export function RadarChart({
           borderColor="borderColor"
         >
           <Text fontSize={11} color="color">
-            {showTable ? "隐藏数值表" : "显示数值表"}
+            {showTable
+              ? tr("隐藏数值表", "Hide Table")
+              : tr("显示数值表", "Show Table")}
           </Text>
         </Button>
       </XStack>
@@ -167,7 +171,7 @@ export function RadarChart({
           height={viewHeight}
           viewBox={`0 0 ${viewWidth} ${viewHeight}`}
           accessibilityRole="image"
-          accessibilityLabel={`${title}，包含 ${series.length} 组模型数据`}
+          accessibilityLabel={`${resolvedTitle} (${series.length})`}
         >
           {/* Concentric pentagon grid */}
           <G>
@@ -187,7 +191,9 @@ export function RadarChart({
           <G>
             {axes.map((axis) => {
               const dimKey = AIQ_DIMENSION_ORDER[axis.index];
-              const meta = dimKey ? AIQ_DIMENSION_META[dimKey] : undefined;
+              const dimText = dimKey
+                ? getDimensionLabel(dimKey, locale, true)
+                : undefined;
               return (
                 <G key={axis.index}>
                   <Line
@@ -199,7 +205,7 @@ export function RadarChart({
                     strokeWidth={1}
                     opacity={0.7}
                   />
-                  {meta ? (
+                  {dimText ? (
                     <SvgText
                       x={axis.labelPoint.x}
                       y={axis.labelPoint.y + 4}
@@ -208,7 +214,7 @@ export function RadarChart({
                       fontWeight="600"
                       textAnchor={axis.textAnchor}
                     >
-                      {meta.labelZh}
+                      {dimText}
                     </SvgText>
                   ) : null}
                 </G>
@@ -269,7 +275,10 @@ export function RadarChart({
 
         {!hasAnyDrawableSeries ? (
           <Text fontSize={12} color="color" opacity={0.7}>
-            暂无可绘制的维度得分数据（全部维度为 N/A）
+            {tr(
+              "暂无可绘制的维度得分数据（全部维度为 N/A）",
+              "No plottable dimension scores yet (all dimensions N/A)",
+            )}
           </Text>
         ) : null}
       </YStack>
@@ -303,10 +312,10 @@ export function RadarChart({
               {item.label}
             </Text>
             <Text fontSize={11} color="color" opacity={0.7}>
-              ({style.patternLabel} ·{" "}
+              ({isEn ? style.patternLabelEn : style.patternLabel} ·{" "}
               {item.eligible && item.totalAIQ !== null
                 ? `AIQ ${item.totalAIQ.toFixed(2)}`
-                : "N/A 未合格"}
+                : tr("N/A 未合格", "N/A Ineligible")}
               )
             </Text>
           </XStack>
@@ -323,7 +332,10 @@ export function RadarChart({
           borderColor="borderColor"
           backgroundColor="background"
           accessibilityRole="summary"
-          accessibilityLabel="5 维能力雷达图可访问数值表格"
+          accessibilityLabel={tr(
+            "5 维能力雷达图可访问数值表格",
+            "Accessible 5D radar score table",
+          )}
         >
           <XStack
             paddingBottom={6}
@@ -331,7 +343,7 @@ export function RadarChart({
             borderBottomColor="borderColor"
           >
             <Text flex={1.3} fontSize={11} fontWeight="700" color="color" opacity={0.75}>
-              维度
+              {tr("维度", "Dimension")}
             </Text>
             {renderedSeries.map(({ item, style }) => (
               <Text
@@ -351,7 +363,7 @@ export function RadarChart({
           {AIQ_DIMENSION_ORDER.map((dim) => (
             <XStack key={dim} paddingVertical={2} alignItems="center">
               <Text flex={1.3} fontSize={12} color="color">
-                {AIQ_DIMENSION_META[dim].labelZh}
+                {getDimensionLabel(dim, locale, true)}
               </Text>
               {renderedSeries.map(({ item }) => {
                 const score = item.scores[dim];
@@ -380,7 +392,7 @@ export function RadarChart({
             alignItems="center"
           >
             <Text flex={1.3} fontSize={12} fontWeight="700" color="color">
-              AIQ 总分
+              {tr("AIQ 总分", "Total AIQ")}
             </Text>
             {renderedSeries.map(({ item }) => (
               <Text
@@ -393,7 +405,7 @@ export function RadarChart({
               >
                 {item.eligible && item.totalAIQ !== null
                   ? item.totalAIQ.toFixed(2)
-                  : "N/A (未合格)"}
+                  : tr("N/A (未合格)", "N/A (Ineligible)")}
               </Text>
             ))}
           </XStack>

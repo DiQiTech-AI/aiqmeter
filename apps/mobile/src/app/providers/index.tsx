@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { Button, Input, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { IsoDateTime, Provider, ProviderId } from "@aiqmeter/core";
+import { useI18n, type AppLocale } from "@/i18n";
 import {
   deleteProvider,
   formatConnectionModeLabel,
@@ -40,17 +41,20 @@ interface ProviderFormState {
   readonly proxyTrustAcknowledgedAt?: IsoDateTime;
 }
 
-function getRegionBadgeMeta(region: ProviderRegion): {
+function getRegionBadgeMeta(
+  region: ProviderRegion,
+  locale: AppLocale,
+): {
   readonly label: string;
   readonly color: string;
 } {
   switch (region) {
     case "domestic":
-      return { label: "国内", color: "#10B981" };
+      return { label: locale === "en" ? "CN" : "国内", color: "#10B981" };
     case "international":
-      return { label: "海外", color: "#38BDF8" };
+      return { label: locale === "en" ? "Global" : "海外", color: "#38BDF8" };
     case "custom":
-      return { label: "自定义", color: "#A855F7" };
+      return { label: locale === "en" ? "Custom" : "自定义", color: "#A855F7" };
   }
 }
 
@@ -125,6 +129,7 @@ function providerToFormState(provider: Provider): ProviderFormState {
 
 export default function ProvidersScreen() {
   const runtime = useCoreRuntime();
+  const { locale, isEn, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
   const isWeb = Platform.OS === "web";
@@ -307,10 +312,19 @@ export default function ProvidersScreen() {
       await refreshProviders();
       setFormNotice(
         autoTest
-          ? `已保存「${result.provider.displayName}」，正在执行一键连通性测试...`
+          ? tr(
+              `已保存「${result.provider.displayName}」，正在执行一键连通性测试...`,
+              `Saved "${result.provider.displayName}", running connectivity check...`,
+            )
           : form.editingId !== undefined
-            ? `已更新配置「${result.provider.displayName}」。`
-            : `已新增配置「${result.provider.displayName}」，可点击卡片中的“一键连通性测试”验证。`,
+            ? tr(
+                `已更新配置「${result.provider.displayName}」。`,
+                `Updated "${result.provider.displayName}".`,
+              )
+            : tr(
+                `已新增配置「${result.provider.displayName}」，可点击卡片中的“一键连通性测试”验证。`,
+                `Added "${result.provider.displayName}". Tap "Test Connectivity" to verify.`,
+              ),
       );
       const defaultProxy = await runtime.prefs.getDefaultCorsProxy();
       setForm(createInitialFormState(form.catalogId, defaultProxy));
@@ -319,7 +333,11 @@ export default function ProvidersScreen() {
         void handleTestConnectivity(result.provider.id);
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "保存配置失败，请检查输入。");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : tr("保存配置失败，请检查输入。", "Failed to save provider. Please check inputs."),
+      );
     } finally {
       setSaving(false);
     }
@@ -376,10 +394,13 @@ export default function ProvidersScreen() {
         {/* Header */}
         <YStack gap={6}>
           <Text fontSize={26} fontWeight="700" color="color">
-            模型与接口配置
+            {tr("模型与接口配置", "Models & Providers")}
           </Text>
           <Text fontSize={14} color="color" opacity={0.78}>
-            内置国内外 12 家热门大模型提供商最新模型列表与官方 API 地址——下拉选择服务商与模型，只需填入 API Key（sk）即可一键测试与跑分。
+            {tr(
+              "内置国内外 12 家热门大模型提供商最新模型列表与官方 API 地址——下拉选择服务商与模型，只需填入 API Key（sk）即可一键测试与跑分。",
+              "12 built-in popular domestic & international LLM providers with official API URLs and latest models — pick a provider & model, paste your API Key (sk), and test in one tap.",
+            )}
           </Text>
         </YStack>
 
@@ -398,13 +419,25 @@ export default function ProvidersScreen() {
             color={isWeb ? "#FBBF24" : "#34D399"}
           >
             {isWeb
-              ? "Web 端密钥安全策略（仅当前页面内存）"
-              : "移动端密钥安全策略（SecureStore 硬件级加密存储）"}
+              ? tr(
+                  "Web 端密钥安全策略（仅当前页面内存）",
+                  "Web Key Security (Active Tab Memory Only)",
+                )
+              : tr(
+                  "移动端密钥安全策略（SecureStore 硬件级加密存储）",
+                  "Mobile Key Security (Hardware-Backed SecureStore)",
+                )}
           </Text>
           <Text fontSize={12} color="color" opacity={0.85}>
             {isWeb
-              ? "您的 API Key 与 Proxy Token 仅保存在当前浏览器页面的内存中，绝不写入 localStorage、sessionStorage、IndexedDB 或 URL；刷新页面后需重新输入。"
-              : "您的 API Key 与 Proxy Token 经由 expo-secure-store（iOS Keychain / Android Keystore）加密保存，与运行历史数据库严格隔离，永不写入日志或导出报告。"}
+              ? tr(
+                  "您的 API Key 与 Proxy Token 仅保存在当前浏览器页面的内存中，绝不写入 localStorage、sessionStorage、IndexedDB 或 URL；刷新页面后需重新输入。",
+                  "Your API Key and Proxy Token stay strictly in active tab memory and are never written to localStorage, sessionStorage, IndexedDB, or URLs. Refreshing clears them.",
+                )
+              : tr(
+                  "您的 API Key 与 Proxy Token 经由 expo-secure-store（iOS Keychain / Android Keystore）加密保存，与运行历史数据库严格隔离，永不写入日志或导出报告。",
+                  "Your API Key and Proxy Token are encrypted via expo-secure-store (iOS Keychain / Android Keystore), isolated from run history and never written to logs or exports.",
+                )}
           </Text>
         </YStack>
 
@@ -427,11 +460,13 @@ export default function ProvidersScreen() {
           >
             <XStack justifyContent="space-between" alignItems="center">
               <Text fontSize={17} fontWeight="700" color="color">
-                {form.editingId !== undefined ? "编辑模型配置" : "新增模型配置"}
+                {form.editingId !== undefined
+                  ? tr("编辑模型配置", "Edit Provider")
+                  : tr("新增模型配置", "Add Provider")}
               </Text>
               {form.editingId !== undefined ? (
                 <Button paddingHorizontal={10} paddingVertical={6} onPress={() => void handleResetForm()}>
-                  取消编辑
+                  {tr("取消编辑", "Cancel")}
                 </Button>
               ) : null}
             </XStack>
@@ -439,7 +474,10 @@ export default function ProvidersScreen() {
             {/* 1. Provider Dropdown Selector */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                1. 选择模型提供商（已内置官方 API 地址）
+                {tr(
+                  "1. 选择模型提供商（已内置官方 API 地址）",
+                  "1. Select Provider (Official API URL Built-In)",
+                )}
               </Text>
               <Button
                 paddingHorizontal={12}
@@ -460,23 +498,26 @@ export default function ProvidersScreen() {
                     paddingVertical={2}
                     borderRadius={4}
                     borderWidth={1}
-                    borderColor={getRegionBadgeMeta(activePreset.region).color as `#${string}`}
+                    borderColor={getRegionBadgeMeta(activePreset.region, locale).color as `#${string}`}
                   >
                     <Text
                       fontSize={10}
                       fontWeight="700"
-                      color={getRegionBadgeMeta(activePreset.region).color as `#${string}`}
+                      color={getRegionBadgeMeta(activePreset.region, locale).color as `#${string}`}
                     >
-                      {getRegionBadgeMeta(activePreset.region).label}
+                      {getRegionBadgeMeta(activePreset.region, locale).label}
                     </Text>
                   </YStack>
                   <YStack flex={1} gap={2}>
                     <Text fontSize={14} fontWeight="700" color="color" numberOfLines={1}>
-                      {activePreset.label}
+                      {isEn ? activePreset.labelEn : activePreset.label}
                     </Text>
                     <Text fontSize={11} color="color" opacity={0.65} numberOfLines={1}>
                       {activePreset.region === "custom"
-                        ? "自定义兼容接口 / 本地 oMLX / Ollama"
+                        ? tr(
+                            "自定义兼容接口 / 本地 oMLX / Ollama",
+                            "Custom OpenAI-Compatible / Local oMLX / Ollama",
+                          )
                         : activePreset.defaultBaseUrl}
                     </Text>
                   </YStack>
@@ -497,15 +538,24 @@ export default function ProvidersScreen() {
                 >
                   {(
                     [
-                      { region: "domestic" as const, title: "国内热门大模型提供商" },
-                      { region: "international" as const, title: "海外热门大模型提供商" },
-                      { region: "custom" as const, title: "自定义 / 本地模型接口" },
+                      {
+                        region: "domestic" as const,
+                        title: tr("国内热门大模型提供商", "Popular China Providers"),
+                      },
+                      {
+                        region: "international" as const,
+                        title: tr("海外热门大模型提供商", "Popular Global Providers"),
+                      },
+                      {
+                        region: "custom" as const,
+                        title: tr("自定义 / 本地模型接口", "Custom / Local Endpoints"),
+                      },
                     ] as const
                   ).map((group) => {
                     const items = PROVIDER_CATALOG_LIST.filter(
                       (p) => p.region === group.region,
                     );
-                    const badge = getRegionBadgeMeta(group.region);
+                    const badge = getRegionBadgeMeta(group.region, locale);
                     return (
                       <YStack key={group.region} gap={4}>
                         <Text
@@ -540,7 +590,7 @@ export default function ProvidersScreen() {
                                   fontWeight={isSelected ? "700" : "500"}
                                   color="color"
                                 >
-                                  {item.label}
+                                  {isEn ? item.labelEn : item.label}
                                 </Text>
                                 <Text fontSize={10} color="color" opacity={0.6} numberOfLines={1}>
                                   {item.defaultBaseUrl}
@@ -564,7 +614,10 @@ export default function ProvidersScreen() {
             {/* 2. Model Dropdown Selector */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                2. 选择模型（默认最新旗舰，支持下拉切换或自定义）
+                {tr(
+                  "2. 选择模型（默认最新旗舰，支持下拉切换或自定义）",
+                  "2. Select Model (Defaults to Latest Flagship)",
+                )}
               </Text>
               <Button
                 paddingHorizontal={12}
@@ -582,7 +635,9 @@ export default function ProvidersScreen() {
                 <YStack flex={1} gap={2} alignItems="flex-start">
                   <XStack alignItems="center" gap={6} flexWrap="wrap">
                     <Text fontSize={14} fontWeight="700" color="color">
-                      {form.model.trim().length > 0 ? form.model : "请选择或输入模型"}
+                      {form.model.trim().length > 0
+                        ? form.model
+                        : tr("请选择或输入模型", "Select or enter model ID")}
                     </Text>
                     {selectedModelMeta?.tag ? (
                       <YStack
@@ -594,7 +649,9 @@ export default function ProvidersScreen() {
                         borderColor="#38BDF8"
                       >
                         <Text fontSize={10} fontWeight="700" color="#38BDF8">
-                          {selectedModelMeta.tag}
+                          {isEn
+                            ? (selectedModelMeta.tagEn ?? selectedModelMeta.tag)
+                            : selectedModelMeta.tag}
                         </Text>
                       </YStack>
                     ) : (
@@ -607,13 +664,17 @@ export default function ProvidersScreen() {
                         borderColor="borderColor"
                       >
                         <Text fontSize={10} color="color" opacity={0.75}>
-                          自定义
+                          {tr("自定义", "Custom")}
                         </Text>
                       </YStack>
                     )}
                   </XStack>
                   <Text fontSize={11} color="color" opacity={0.65}>
-                    {selectedModelMeta?.label ?? "自定义 Model ID"}
+                    {selectedModelMeta
+                      ? isEn
+                        ? selectedModelMeta.labelEn
+                        : selectedModelMeta.label
+                      : tr("自定义 Model ID", "Custom Model ID")}
                   </Text>
                 </YStack>
                 <Text fontSize={14} color="color" opacity={0.75}>
@@ -655,12 +716,12 @@ export default function ProvidersScreen() {
                             </Text>
                             {m.tag ? (
                               <Text fontSize={10} fontWeight="700" color="#10B981">
-                                {m.tag}
+                                {isEn ? (m.tagEn ?? m.tag) : m.tag}
                               </Text>
                             ) : null}
                           </XStack>
                           <Text fontSize={11} color="color" opacity={0.65}>
-                            {m.label}
+                            {isEn ? m.labelEn : m.label}
                           </Text>
                         </YStack>
                         {isSelected ? (
@@ -686,7 +747,10 @@ export default function ProvidersScreen() {
                     }}
                   >
                     <Text fontSize={12} fontWeight="600" color="#38BDF8">
-                      ✎ 手动输入自定义 Model ID（如方舟 Endpoint ID / 本地模型）
+                      {tr(
+                        "✎ 手动输入自定义 Model ID（如方舟 Endpoint ID / 本地模型）",
+                        "✎ Enter Custom Model ID (e.g. Ark Endpoint ID / Local Model)",
+                      )}
                     </Text>
                   </Button>
                 </YStack>
@@ -705,7 +769,10 @@ export default function ProvidersScreen() {
                           : `${activePreset.shortLabel} (${text.trim() || "custom"})`,
                     }))
                   }
-                  placeholder={activePreset.models[0]?.id ?? "输入自定义 Model ID"}
+                  placeholder={
+                    activePreset.models[0]?.id ??
+                    tr("输入自定义 Model ID", "Enter custom Model ID")
+                  }
                   placeholderTextColor="placeholderColor"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -719,10 +786,10 @@ export default function ProvidersScreen() {
             {/* 3. API Key (Only field required for preset providers!) */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                3. 填入 API Key（sk）
+                {tr("3. 填入 API Key（sk）", "3. Enter API Key (sk)")}
                 {editingSecretStatus?.hasApiKey
-                  ? "（当前已保存，留空则保持不变）"
-                  : "（必填，仅存本机）"}
+                  ? tr("（当前已保存，留空则保持不变）", " (Saved; leave blank to keep)")
+                  : tr("（必填，仅存本机）", " (Required, local only)")}
               </Text>
               <Input
                 value={form.apiKey}
@@ -731,8 +798,10 @@ export default function ProvidersScreen() {
                 }
                 placeholder={
                   editingSecretStatus?.hasApiKey
-                    ? "••••••••（输入新密钥可覆盖）"
-                    : activePreset.apiKeyPlaceholder
+                    ? tr("••••••••（输入新密钥可覆盖）", "•••••••• (enter new key to replace)")
+                    : isEn
+                      ? activePreset.apiKeyPlaceholderEn
+                      : activePreset.apiKeyPlaceholder
                 }
                 placeholderTextColor="placeholderColor"
                 secureTextEntry
@@ -747,7 +816,10 @@ export default function ProvidersScreen() {
             {/* 4. Base URL (Auto-filled from selected provider, editable anytime) */}
             <YStack gap={6}>
               <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                API Base URL（已自动填充官方地址，按需可修改）
+                {tr(
+                  "API Base URL（已自动填充官方地址，按需可修改）",
+                  "API Base URL (Auto-filled official URL, editable)",
+                )}
               </Text>
               <Input
                 value={form.baseUrl}
@@ -785,7 +857,10 @@ export default function ProvidersScreen() {
                 color="color"
                 opacity={0.85}
               >
-                高级配置（名称 / 超时 / Organization / Web 代理）
+                {tr(
+                  "高级配置（名称 / 超时 / Organization / Web 代理）",
+                  "Advanced (Display Name / Timeout / Org / Web CORS Proxy)",
+                )}
               </Text>
               <Text
                 fontSize={12}
@@ -794,7 +869,7 @@ export default function ProvidersScreen() {
                 opacity={0.7}
                 flexShrink={0}
               >
-                {showAdvanced ? "收起 ▲" : "展开 ▼"}
+                {showAdvanced ? tr("收起 ▲", "Hide ▲") : tr("展开 ▼", "Show ▼")}
               </Text>
             </XStack>
 
@@ -803,14 +878,14 @@ export default function ProvidersScreen() {
                 {/* Display Name */}
                 <YStack gap={6}>
                   <Text fontSize={12} fontWeight="600" color="color" opacity={0.75}>
-                    配置名称
+                    {tr("配置名称", "Display Name")}
                   </Text>
                   <Input
                     value={form.displayName}
                     onChangeText={(text) =>
                       setForm((prev) => ({ ...prev, displayName: text }))
                     }
-                    placeholder="例如：DeepSeek 主力"
+                    placeholder={tr("例如：DeepSeek 主力", "e.g. DeepSeek Main")}
                     placeholderTextColor="placeholderColor"
                     backgroundColor="background"
                     borderColor="borderColor"
@@ -828,7 +903,7 @@ export default function ProvidersScreen() {
                     color="color"
                     opacity={0.75}
                   >
-                    Organization（可选）
+                    {tr("Organization（可选）", "Organization (Optional)")}
                   </Text>
                   <Input
                     value={form.organization}
@@ -853,7 +928,7 @@ export default function ProvidersScreen() {
                   color="color"
                   opacity={0.75}
                 >
-                  请求超时 (ms)
+                  {tr("请求超时 (ms)", "Request Timeout (ms)")}
                 </Text>
                 <Input
                   value={form.requestTimeoutMs}
@@ -879,9 +954,10 @@ export default function ProvidersScreen() {
               backgroundColor="background"
               gap={10}
             >
-              <XStack justifyContent="space-between" alignItems="center">
+              <XStack justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={6}>
                 <Text fontSize={13} fontWeight="700" color="color">
-                  连接路由模式{isWeb ? "（Web CORS 代理可选）" : ""}
+                  {tr("连接路由模式", "Connection Route")}
+                  {isWeb ? tr("（Web CORS 代理可选）", " (CORS Proxy Optional)") : ""}
                 </Text>
                 <XStack gap={6}>
                   <Button
@@ -904,7 +980,7 @@ export default function ProvidersScreen() {
                           : "color"
                       }
                     >
-                      直连 (direct)
+                      {tr("直连 (direct)", "Direct")}
                     </Text>
                   </Button>
                   <Button
@@ -930,7 +1006,7 @@ export default function ProvidersScreen() {
                           : "color"
                       }
                     >
-                      CORS 代理 (cors_proxy)
+                      {tr("CORS 代理 (cors_proxy)", "CORS Proxy")}
                     </Text>
                   </Button>
                 </XStack>
@@ -939,20 +1015,22 @@ export default function ProvidersScreen() {
               {form.connectionMode === "cors_proxy" ? (
                 <YStack gap={10}>
                   <Text fontSize={12} color="color" opacity={0.75}>
-                    当浏览器直连上游 API 触发 CORS 拦截时，可通过您受信的
-                    AIQMeter CORS Proxy v1（POST /v1/stream/:routeId）转发流式请求。
+                    {tr(
+                      "当浏览器直连上游 API 触发 CORS 拦截时，可通过您受信的 AIQMeter CORS Proxy v1（POST /v1/stream/:routeId）转发流式请求。",
+                      "When browser direct requests hit CORS restrictions, route streaming calls through your trusted AIQMeter CORS Proxy v1 (POST /v1/stream/:routeId).",
+                    )}
                   </Text>
 
                   <YStack gap={4}>
                     <Text fontSize={12} color="color" opacity={0.8}>
-                      Proxy Base URL（HTTPS 或本地回环）
+                      {tr("Proxy Base URL（HTTPS 或本地回环）", "Proxy Base URL (HTTPS or localhost)")}
                     </Text>
                     <Input
                       value={form.proxyBaseUrl}
                       onChangeText={(text) =>
                         setForm((prev) => ({ ...prev, proxyBaseUrl: text }))
                       }
-                      placeholder="https://proxy.example.com 或 http://localhost:8787"
+                      placeholder="https://proxy.example.com"
                       placeholderTextColor="placeholderColor"
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -984,7 +1062,7 @@ export default function ProvidersScreen() {
 
                     <YStack flex={1} gap={4}>
                       <Text fontSize={12} color="color" opacity={0.8}>
-                        Target Origin（上游 Origin）
+                        {tr("Target Origin（上游 Origin）", "Target Origin (Upstream)")}
                       </Text>
                       <Input
                         value={form.proxyTargetOrigin}
@@ -1007,11 +1085,11 @@ export default function ProvidersScreen() {
 
                   <YStack gap={4}>
                     <Text fontSize={12} color="color" opacity={0.8}>
-                      Proxy Token（可选
+                      {tr("Proxy Token（可选", "Proxy Token (Optional")}
                       {editingSecretStatus?.hasProxyToken
-                        ? "，当前已保存"
+                        ? tr("，当前已保存", ", saved")
                         : ""}
-                      ）
+                      {tr("）", ")")}
                     </Text>
                     <Input
                       value={form.proxyToken}
@@ -1061,13 +1139,19 @@ export default function ProvidersScreen() {
                   >
                     <Text fontSize={12} color="color">
                       {form.proxyTrustAcknowledged ? "[✓] " : "[ ] "}
-                      我理解并信任该代理将转发上游 API Key
+                      {tr(
+                        "我理解并信任该代理将转发上游 API Key",
+                        "I understand and trust this proxy to forward my upstream API key",
+                      )}
                     </Text>
                   </Button>
                 </YStack>
               ) : (
                 <Text fontSize={12} color="color" opacity={0.7}>
-                  直连模式：请求直接发往目标模型服务商端点，无中间代理。
+                  {tr(
+                    "直连模式：请求直接发往目标模型服务商端点，无中间代理。",
+                    "Direct mode: requests go straight to the provider endpoint with no intermediary.",
+                  )}
                 </Text>
               )}
             </YStack>
@@ -1114,10 +1198,10 @@ export default function ProvidersScreen() {
               >
                 <Text fontSize={14} fontWeight="700" color="accentColor">
                   {saving
-                    ? "保存中..."
+                    ? tr("保存中...", "Saving...")
                     : form.editingId !== undefined
-                      ? "保存并测试连通性"
-                      : "保存并一键测试"}
+                      ? tr("保存并测试连通性", "Save & Test")
+                      : tr("保存并一键测试", "Save & Quick Test")}
                 </Text>
               </Button>
               <Button
@@ -1128,7 +1212,7 @@ export default function ProvidersScreen() {
                 onPress={() => void handleSave(false)}
               >
                 <Text fontSize={13} fontWeight="600" color="color">
-                  仅保存
+                  {tr("仅保存", "Save Only")}
                 </Text>
               </Button>
             </XStack>
@@ -1142,7 +1226,7 @@ export default function ProvidersScreen() {
           >
             <XStack justifyContent="space-between" alignItems="center">
               <Text fontSize={17} fontWeight="700" color="color">
-                已配置的模型接口 ({providers.length})
+                {tr("已配置的模型接口", "Configured Providers")} ({providers.length})
               </Text>
               <Button
                 paddingHorizontal={10} paddingVertical={6}
@@ -1152,7 +1236,7 @@ export default function ProvidersScreen() {
                 onPress={() => void refreshProviders()}
               >
                 <Text fontSize={12} color="color">
-                  刷新列表
+                  {tr("刷新列表", "Refresh")}
                 </Text>
               </Button>
             </XStack>
@@ -1166,7 +1250,7 @@ export default function ProvidersScreen() {
                 backgroundColor="backgroundHover"
               >
                 <Text fontSize={13} color="color" opacity={0.75}>
-                  正在加载本地配置...
+                  {tr("正在加载本地配置...", "Loading local providers...")}
                 </Text>
               </YStack>
             ) : providers.length === 0 ? (
@@ -1179,11 +1263,13 @@ export default function ProvidersScreen() {
                 gap={6}
               >
                 <Text fontSize={15} fontWeight="600" color="color">
-                  尚未配置任何模型接口
+                  {tr("尚未配置任何模型接口", "No Providers Configured Yet")}
                 </Text>
                 <Text fontSize={13} color="color" opacity={0.75}>
-                  请在左侧表单选择服务商（OpenAI / Claude / Gemini / DeepSeek /
-                  OpenAI-Compatible），填写 Model Name 与 API Key 后保存，即可运行一键连通性测试。
+                  {tr(
+                    "请在上方或左侧下拉选择服务商与模型，填入 API Key（sk）并保存，即可运行一键连通性测试。",
+                    "Select a provider and model from the dropdowns, paste your API Key (sk), and save to run a connectivity check.",
+                  )}
                 </Text>
               </YStack>
             ) : (
@@ -1197,11 +1283,14 @@ export default function ProvidersScreen() {
                   provider.kind === "local_runtime"
                     ? "local"
                     : provider.connection.mode;
+                const catalogEntry =
+                  PROVIDER_CATALOG[inferCatalogIdFromProvider(provider)];
                 const vendorTag =
                   provider.kind === "local_runtime"
                     ? provider.runtime
-                    : PROVIDER_CATALOG[inferCatalogIdFromProvider(provider)]
-                        .shortLabel;
+                    : isEn
+                      ? catalogEntry.shortLabelEn
+                      : catalogEntry.shortLabel;
 
                 return (
                   <YStack
@@ -1250,7 +1339,7 @@ export default function ProvidersScreen() {
                               color="color"
                               opacity={0.85}
                             >
-                              {formatConnectionModeLabel(connectionMode)}
+                              {formatConnectionModeLabel(connectionMode, locale)}
                             </Text>
                           </YStack>
                         </XStack>
@@ -1290,11 +1379,11 @@ export default function ProvidersScreen() {
                         >
                           {secretStatus?.hasApiKey
                             ? isWeb
-                              ? "内存密钥就绪"
-                              : "SecureStore 就绪"
+                              ? tr("内存密钥就绪", "Memory Key Ready")
+                              : tr("SecureStore 就绪", "SecureStore Ready")
                             : isWeb
-                              ? "未填密钥（刷新已清空）"
-                              : "缺少 API Key"}
+                              ? tr("未填密钥（刷新已清空）", "No Key (Cleared on Refresh)")
+                              : tr("缺少 API Key", "Missing API Key")}
                         </Text>
                       </YStack>
                     </XStack>
@@ -1312,7 +1401,9 @@ export default function ProvidersScreen() {
                           fontWeight="700"
                           color="accentColor"
                         >
-                          {isTesting ? "连通性测试中..." : "一键连通性测试"}
+                          {isTesting
+                            ? tr("连通性测试中...", "Testing...")
+                            : tr("一键连通性测试", "Test Connectivity")}
                         </Text>
                       </Button>
 
@@ -1324,7 +1415,7 @@ export default function ProvidersScreen() {
                         onPress={() => handleEditProvider(provider)}
                       >
                         <Text fontSize={12} color="color">
-                          编辑
+                          {tr("编辑", "Edit")}
                         </Text>
                       </Button>
 
@@ -1341,7 +1432,9 @@ export default function ProvidersScreen() {
                           fontSize={12}
                           color={isConfirmingDelete ? "#F87171" : "color"}
                         >
-                          {isConfirmingDelete ? "确认删除？" : "删除"}
+                          {isConfirmingDelete
+                            ? tr("确认删除？", "Confirm Delete?")
+                            : tr("删除", "Delete")}
                         </Text>
                       </Button>
                     </XStack>
@@ -1370,7 +1463,7 @@ export default function ProvidersScreen() {
                             {diag.headline}
                           </Text>
                           <Text fontSize={11} color="color" opacity={0.7}>
-                            {formatConnectionModeLabel(diag.connectionMode)}
+                            {formatConnectionModeLabel(diag.connectionMode, locale)}
                           </Text>
                         </XStack>
 
@@ -1383,7 +1476,7 @@ export default function ProvidersScreen() {
                                 : "N/A"}
                             </Text>
                             <Text fontSize={12} color="color">
-                              总延迟: {Math.round(diag.totalLatencyMs)} ms
+                              {tr("总延迟", "Total Latency")}: {Math.round(diag.totalLatencyMs)} ms
                             </Text>
                             {diag.httpStatus !== undefined ? (
                               <Text fontSize={12} color="color">
@@ -1393,7 +1486,7 @@ export default function ProvidersScreen() {
                             {diag.tokenCountSource !== undefined ? (
                               <Text fontSize={12} color="color">
                                 Token:{" "}
-                                {formatTokenSourceLabel(diag.tokenCountSource)}
+                                {formatTokenSourceLabel(diag.tokenCountSource, locale)}
                               </Text>
                             ) : null}
                           </XStack>
@@ -1404,7 +1497,8 @@ export default function ProvidersScreen() {
                             </Text>
                             {diag.troubleshootingHint ? (
                               <Text fontSize={12} color="#FBBF24">
-                                排障建议：{diag.troubleshootingHint}
+                                {tr("排障建议：", "Hint: ")}
+                                {diag.troubleshootingHint}
                               </Text>
                             ) : null}
                           </YStack>

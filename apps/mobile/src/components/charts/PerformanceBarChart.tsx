@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
 import { Button, Text, XStack, YStack, useTheme } from "tamagui";
 import type { MetricSummary, PerformanceAggregate } from "@aiqmeter/core";
+import { useI18n } from "@/i18n";
 import { computeBarScale, getSeriesStyle } from "./geometry";
 
 export type PerformanceChartMetric =
@@ -29,7 +30,8 @@ interface MetricOptionMeta {
   readonly label: string;
   readonly unit: string;
   readonly decimals: number;
-  readonly directionHint: string;
+  readonly directionHintZh: string;
+  readonly directionHintEn: string;
   readonly fixedMax?: number;
 }
 
@@ -39,28 +41,32 @@ const METRIC_OPTIONS: readonly MetricOptionMeta[] = [
     label: "TTFT",
     unit: "ms",
     decimals: 0,
-    directionHint: "越低越快",
+    directionHintZh: "越低越快",
+    directionHintEn: "lower is faster",
   },
   {
     key: "throughputTokensPerSecond",
     label: "Throughput",
     unit: "tok/s",
     decimals: 1,
-    directionHint: "越高越快",
+    directionHintZh: "越高越快",
+    directionHintEn: "higher is faster",
   },
   {
     key: "totalLatencyMs",
     label: "Total Latency",
     unit: "ms",
     decimals: 0,
-    directionHint: "越低越快",
+    directionHintZh: "越低越快",
+    directionHintEn: "lower is faster",
   },
   {
     key: "successRate",
     label: "Success Rate",
     unit: "%",
     decimals: 1,
-    directionHint: "越高越稳",
+    directionHintZh: "越高越稳",
+    directionHintEn: "higher is better",
     fixedMax: 100,
   },
 ];
@@ -107,10 +113,12 @@ function formatMetricNumber(
 export function PerformanceBarChart({
   items,
   initialMetric = "ttftMs",
-  title = "性能指标横向对比",
+  title,
   defaultShowTable = true,
 }: PerformanceBarChartProps) {
   const theme = useTheme();
+  const { isEn, tr } = useI18n();
+  const resolvedTitle = title ?? tr("性能指标横向对比", "Performance Comparison");
   const textColor = theme.color?.val ?? "#F3F6FC";
   const borderColor = theme.borderColor?.val ?? "#243052";
 
@@ -174,11 +182,13 @@ export function PerformanceBarChart({
       >
         <YStack gap={2}>
           <Text fontSize={14} fontWeight="700" color="color">
-            {title}
+            {resolvedTitle}
           </Text>
           <Text fontSize={12} color="color" opacity={0.7}>
-            当前指标：{metricMeta.label}（{metricMeta.unit} ·{" "}
-            {metricMeta.directionHint}），缺测标为 N/A 不画 0 柱
+            {tr(
+              `当前指标：${metricMeta.label}（${metricMeta.unit} · ${metricMeta.directionHintZh}），缺测标为 N/A 不画 0 柱`,
+              `Metric: ${metricMeta.label} (${metricMeta.unit} · ${metricMeta.directionHintEn}); missing samples shown as N/A`,
+            )}
           </Text>
         </YStack>
         <Button
@@ -189,7 +199,9 @@ export function PerformanceBarChart({
           borderColor="borderColor"
         >
           <Text fontSize={11} color="color">
-            {showTable ? "隐藏数据表" : "显示数据表"}
+            {showTable
+              ? tr("隐藏数据表", "Hide Table")
+              : tr("显示数据表", "Show Table")}
           </Text>
         </Button>
       </XStack>
@@ -340,7 +352,7 @@ export function PerformanceBarChart({
                       fontWeight="600"
                       textAnchor="start"
                     >
-                      N/A（无有效样本）
+                      {tr("N/A（无有效样本）", "N/A (no samples)")}
                     </SvgText>
                   )}
                 </G>
@@ -368,10 +380,12 @@ export function PerformanceBarChart({
             borderBottomColor="borderColor"
           >
             <Text flex={1.5} fontSize={11} fontWeight="700" color="color" opacity={0.75}>
-              模型
+              {tr("模型", "Model")}
             </Text>
             <Text flex={1} fontSize={11} fontWeight="700" color="color" opacity={0.75} textAlign="right">
-              {selectedMetric === "successRate" ? "成功率" : "均值"}
+              {selectedMetric === "successRate"
+                ? tr("成功率", "Rate")
+                : tr("均值", "Mean")}
             </Text>
             {selectedMetric !== "successRate" ? (
               <Text flex={1.2} fontSize={11} fontWeight="700" color="color" opacity={0.75} textAlign="right">
@@ -379,7 +393,7 @@ export function PerformanceBarChart({
               </Text>
             ) : null}
             <Text flex={0.8} fontSize={11} fontWeight="700" color="color" opacity={0.75} textAlign="right">
-              样本 n
+              {tr("样本 n", "n")}
             </Text>
           </XStack>
 
@@ -432,7 +446,7 @@ export function PerformanceBarChart({
                     </Text>
                     {p95LowSample ? (
                       <Text fontSize={10} color="#F59E0B">
-                        样本不足
+                        {isEn ? "Low n" : "样本不足"}
                       </Text>
                     ) : null}
                   </YStack>

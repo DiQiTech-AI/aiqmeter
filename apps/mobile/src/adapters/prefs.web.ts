@@ -7,6 +7,7 @@ import {
 } from "./prefs-types";
 
 export type {
+  AppLocale,
   AppPreferences,
   AppThemeMode,
   DefaultCorsProxyTemplate,

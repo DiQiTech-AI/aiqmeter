@@ -6,6 +6,7 @@ import type {
 } from "@aiqmeter/core";
 
 export type AppThemeMode = "dark" | "light";
+export type AppLocale = "zh" | "en";
 
 export interface DefaultCorsProxyTemplate {
   readonly proxyBaseUrl: string;
@@ -21,6 +22,7 @@ export interface DefaultCorsProxyTemplate {
 export interface AppPreferences {
   readonly schemaVersion: 1;
   readonly theme: AppThemeMode;
+  readonly locale: AppLocale;
   readonly providers: readonly Provider[];
   readonly defaultJudgeProviderId?: ProviderId;
   readonly defaultCorsProxy?: DefaultCorsProxyTemplate;
@@ -29,6 +31,7 @@ export interface AppPreferences {
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   schemaVersion: 1,
   theme: "dark",
+  locale: "zh",
   providers: [],
 };
 
@@ -38,6 +41,7 @@ export function normalizeAppPreferences(raw: unknown): AppPreferences {
   }
   const obj = raw as Record<string, unknown>;
   const theme: AppThemeMode = obj["theme"] === "light" ? "light" : "dark";
+  const locale: AppLocale = obj["locale"] === "en" ? "en" : "zh";
   const providers = Array.isArray(obj["providers"])
     ? (obj["providers"] as Provider[])
     : [];
@@ -73,6 +77,7 @@ export function normalizeAppPreferences(raw: unknown): AppPreferences {
   return {
     schemaVersion: 1,
     theme,
+    locale,
     providers,
     ...(defaultJudgeProviderId !== undefined ? { defaultJudgeProviderId } : {}),
     ...(defaultCorsProxy !== undefined ? { defaultCorsProxy } : {}),
@@ -87,6 +92,8 @@ export interface PrefsStorePort {
   ): Promise<AppPreferences>;
   getTheme(): Promise<AppThemeMode>;
   setTheme(theme: AppThemeMode): Promise<void>;
+  getLocale(): Promise<AppLocale>;
+  setLocale(locale: AppLocale): Promise<void>;
   getProviders(): Promise<readonly Provider[]>;
   setProviders(providers: readonly Provider[]): Promise<void>;
   getDefaultJudgeProviderId(): Promise<ProviderId | undefined>;
@@ -142,6 +149,15 @@ export function createPrefsStoreFromBackend(backend: {
       await this.update((current) => ({ ...current, theme }));
     },
 
+    async getLocale(): Promise<AppLocale> {
+      const prefs = await this.load();
+      return prefs.locale;
+    },
+
+    async setLocale(locale: AppLocale): Promise<void> {
+      await this.update((current) => ({ ...current, locale }));
+    },
+
     async getProviders(): Promise<readonly Provider[]> {
       const prefs = await this.load();
       return prefs.providers;
@@ -163,6 +179,7 @@ export function createPrefsStoreFromBackend(backend: {
         const next: AppPreferences = {
           schemaVersion: 1,
           theme: current.theme,
+          locale: current.locale,
           providers: current.providers,
           ...(providerId !== undefined ? { defaultJudgeProviderId: providerId } : {}),
           ...(current.defaultCorsProxy !== undefined
@@ -185,6 +202,7 @@ export function createPrefsStoreFromBackend(backend: {
         const next: AppPreferences = {
           schemaVersion: 1,
           theme: current.theme,
+          locale: current.locale,
           providers: current.providers,
           ...(current.defaultJudgeProviderId !== undefined
             ? { defaultJudgeProviderId: current.defaultJudgeProviderId }

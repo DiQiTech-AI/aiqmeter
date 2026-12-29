@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import { Text, XStack, YStack, useTheme } from "tamagui";
 import type { AIQScore } from "@aiqmeter/core";
-import { AIQ_DIMENSION_META, computeGaugeGeometry } from "./geometry";
+import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
+import { computeGaugeGeometry } from "./geometry";
 
 export interface AIQGaugeChartProps {
   readonly aiqScore?: AIQScore;
@@ -20,14 +21,18 @@ function getScoreAccentColor(score: number | null, eligible: boolean): string {
   return "#FB7185";
 }
 
-function getScoreTierLabel(score: number | null, eligible: boolean): string {
+function getScoreTierLabel(
+  score: number | null,
+  eligible: boolean,
+  locale: AppLocale,
+): string {
   if (!eligible || score === null) {
-    return "未合格";
+    return locale === "en" ? "Ineligible" : "未合格";
   }
-  if (score >= 85) return "卓越";
-  if (score >= 70) return "优秀";
-  if (score >= 50) return "良好";
-  return "待提升";
+  if (score >= 85) return locale === "en" ? "Flagship" : "卓越";
+  if (score >= 70) return locale === "en" ? "Strong" : "优秀";
+  if (score >= 50) return locale === "en" ? "Solid" : "良好";
+  return locale === "en" ? "Needs Work" : "待提升";
 }
 
 export function AIQGaugeChart({
@@ -36,13 +41,14 @@ export function AIQGaugeChart({
   size = 240,
 }: AIQGaugeChartProps) {
   const theme = useTheme();
+  const { locale, isEn, tr } = useI18n();
   const textColor = theme.color?.val ?? "#F3F6FC";
   const borderColor = theme.borderColor?.val ?? "#243052";
 
   const eligible = aiqScore?.eligible === true && aiqScore.totalAIQ !== null;
   const totalAIQ = eligible ? aiqScore.totalAIQ : null;
   const accentColor = getScoreAccentColor(totalAIQ, eligible);
-  const tierLabel = getScoreTierLabel(totalAIQ, eligible);
+  const tierLabel = getScoreTierLabel(totalAIQ, eligible, locale);
   const algorithmVersion = aiqScore?.algorithmVersion ?? "aiq-v1.0.0";
 
   const width = size;
@@ -64,15 +70,21 @@ export function AIQGaugeChart({
     if (!aiqScore || aiqScore.missingDimensions.length === 0) {
       return [];
     }
-    return aiqScore.missingDimensions.map(
-      (dim) => AIQ_DIMENSION_META[dim].labelZh,
+    return aiqScore.missingDimensions.map((dim) =>
+      getDimensionLabel(dim, locale, true),
     );
-  }, [aiqScore]);
+  }, [aiqScore, locale]);
 
   const accessibilityLabel =
     totalAIQ !== null
-      ? `AIQ 综合得分 ${totalAIQ.toFixed(2)} 分，满分 100，状态合格，算法版本 ${algorithmVersion}`
-      : `AIQ 综合得分 N/A 未合格，算法版本 ${algorithmVersion}`;
+      ? tr(
+          `AIQ 综合得分 ${totalAIQ.toFixed(2)} 分，满分 100，状态合格，算法版本 ${algorithmVersion}`,
+          `AIQ score ${totalAIQ.toFixed(2)} out of 100, eligible, algorithm ${algorithmVersion}`,
+        )
+      : tr(
+          `AIQ 综合得分 N/A 未合格，算法版本 ${algorithmVersion}`,
+          `AIQ score N/A ineligible, algorithm ${algorithmVersion}`,
+        );
 
   return (
     <YStack
@@ -95,7 +107,7 @@ export function AIQGaugeChart({
       >
         <YStack gap={2}>
           <Text fontSize={14} fontWeight="700" color="color">
-            AIQ 综合智商指数
+            {tr("AIQ 综合智商指数", "Composite AIQ Score")}
           </Text>
           {modelLabel ? (
             <Text fontSize={12} color="color" opacity={0.7}>
@@ -199,7 +211,9 @@ export function AIQGaugeChart({
           fontWeight="600"
           textAnchor="middle"
         >
-          {totalAIQ !== null ? `${tierLabel} / 100` : "N/A (未合格)"}
+          {totalAIQ !== null
+            ? `${tierLabel} / 100`
+            : tr("N/A (未合格)", "N/A (Ineligible)")}
         </SvgText>
       </Svg>
 
@@ -212,7 +226,7 @@ export function AIQGaugeChart({
             backgroundColor="#334155"
           >
             <Text fontSize={11} fontWeight="600" color="#F8FAFC">
-              本次未包含 AIQ 评测
+              {tr("本次未包含 AIQ 评测", "No AIQ Evaluation in This Run")}
             </Text>
           </XStack>
         ) : eligible ? (
@@ -223,7 +237,7 @@ export function AIQGaugeChart({
             backgroundColor="#065F46"
           >
             <Text fontSize={11} fontWeight="600" color="#D1FAE5">
-              合格 · 5/5 维度完整
+              {tr("合格 · 5/5 维度完整", "Eligible · 5/5 Dimensions Complete")}
             </Text>
           </XStack>
         ) : (
@@ -234,7 +248,10 @@ export function AIQGaugeChart({
             backgroundColor="#78350F"
           >
             <Text fontSize={11} fontWeight="600" color="#FEF3C7">
-              未合格（缺维或题目未全通过判分）
+              {tr(
+                "未合格（缺维或题目未全通过判分）",
+                "Ineligible (Missing or Ungraded Dimensions)",
+              )}
             </Text>
           </XStack>
         )}
@@ -247,7 +264,8 @@ export function AIQGaugeChart({
           textAlign="center"
           lineHeight="16px"
         >
-          缺失/未完成维度：{missingLabels.join("、")}
+          {tr("缺失/未完成维度：", "Missing dimensions: ")}
+          {missingLabels.join(isEn ? ", " : "、")}
         </Text>
       ) : null}
     </YStack>

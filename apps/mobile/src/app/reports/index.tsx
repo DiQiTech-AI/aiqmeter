@@ -19,13 +19,13 @@ import {
   type RunStatus,
 } from "@aiqmeter/core";
 import {
-  AIQ_DIMENSION_META,
   AIQGaugeChart,
   RadarChart,
   aiqScoreToRadarSeries,
 } from "@/components/charts";
 import { ExportSharePanel } from "@/components/share";
 import { DEFAULT_BENCHMARK_DATASET } from "@/datasets/default-dataset";
+import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
 import {
   formatTokenSourceLabel,
   loadDemoBenchmarkRuns,
@@ -76,30 +76,36 @@ function formatPercent(rate: number | null | undefined): string {
   return `${(rate * 100).toFixed(1)}%`;
 }
 
-function getStatusBadgeMeta(status: RunStatus): {
+function getStatusBadgeMeta(
+  status: RunStatus,
+  locale: AppLocale,
+): {
   readonly label: string;
   readonly bg: string;
   readonly fg: string;
 } {
   switch (status) {
     case "completed":
-      return { label: "已完成", bg: "#065F46", fg: "#D1FAE5" };
+      return { label: locale === "en" ? "Completed" : "已完成", bg: "#065F46", fg: "#D1FAE5" };
     case "completed_with_failures":
-      return { label: "部分完成", bg: "#78350F", fg: "#FEF3C7" };
+      return { label: locale === "en" ? "Partial" : "部分完成", bg: "#78350F", fg: "#FEF3C7" };
     case "cancelled":
-      return { label: "已取消", bg: "#78350F", fg: "#FEF3C7" };
+      return { label: locale === "en" ? "Cancelled" : "已取消", bg: "#78350F", fg: "#FEF3C7" };
     case "paused":
-      return { label: "已暂停", bg: "#78350F", fg: "#FEF3C7" };
+      return { label: locale === "en" ? "Paused" : "已暂停", bg: "#78350F", fg: "#FEF3C7" };
     case "failed":
-      return { label: "失败", bg: "#7F1D1D", fg: "#FEE2E2" };
+      return { label: locale === "en" ? "Failed" : "失败", bg: "#7F1D1D", fg: "#FEE2E2" };
     case "running":
-      return { label: "运行中", bg: "#1E3A8A", fg: "#DBEAFE" };
+      return { label: locale === "en" ? "Running" : "运行中", bg: "#1E3A8A", fg: "#DBEAFE" };
     case "planned":
-      return { label: "待执行", bg: "#334155", fg: "#F1F5F9" };
+      return { label: locale === "en" ? "Planned" : "待执行", bg: "#334155", fg: "#F1F5F9" };
   }
 }
 
-function getRouteBadgeMeta(mode: ProviderSnapshot["connectionMode"]): {
+function getRouteBadgeMeta(
+  mode: ProviderSnapshot["connectionMode"],
+  locale: AppLocale,
+): {
   readonly shortLabel: string;
   readonly detailLabel: string;
   readonly isProxy: boolean;
@@ -107,20 +113,29 @@ function getRouteBadgeMeta(mode: ProviderSnapshot["connectionMode"]): {
   switch (mode) {
     case "direct":
       return {
-        shortLabel: "direct · 直连",
-        detailLabel: "直连模式（无代理转发开销）",
+        shortLabel: locale === "en" ? "direct" : "direct · 直连",
+        detailLabel:
+          locale === "en"
+            ? "Direct (no proxy hop)"
+            : "直连模式（无代理转发开销）",
         isProxy: false,
       };
     case "cors_proxy":
       return {
-        shortLabel: "cors_proxy · 代理",
-        detailLabel: "CORS Proxy 代理模式（包含代理网络转发开销）",
+        shortLabel: locale === "en" ? "cors_proxy" : "cors_proxy · 代理",
+        detailLabel:
+          locale === "en"
+            ? "CORS Proxy (includes proxy hop latency)"
+            : "CORS Proxy 代理模式（包含代理网络转发开销）",
         isProxy: true,
       };
     case "local":
       return {
-        shortLabel: "local · 本地端侧",
-        detailLabel: "本地端侧推理（无云端网络开销）",
+        shortLabel: locale === "en" ? "local" : "local · 本地端侧",
+        detailLabel:
+          locale === "en"
+            ? "Local On-Device Runtime"
+            : "本地端侧推理（无云端网络开销）",
         isProxy: false,
       };
   }
@@ -184,6 +199,7 @@ function MetricCard({
   unit,
   decimals,
   footnote,
+  locale,
 }: {
   readonly title: string;
   readonly primary: string;
@@ -191,6 +207,7 @@ function MetricCard({
   readonly unit?: string;
   readonly decimals?: number;
   readonly footnote?: string;
+  readonly locale: AppLocale;
 }) {
   const lowP95Sample = summary !== undefined && summary.sampleCount < 20;
   return (
@@ -224,7 +241,9 @@ function MetricCard({
                 backgroundColor="#78350F"
               >
                 <Text fontSize={10} fontWeight="600" color="#FEF3C7">
-                  样本不足 (n={summary.sampleCount})
+                  {locale === "en"
+                    ? `Low sample (n=${summary.sampleCount})`
+                    : `样本不足 (n=${summary.sampleCount})`}
                 </Text>
               </XStack>
             ) : (
@@ -234,7 +253,8 @@ function MetricCard({
             )}
           </XStack>
           <Text fontSize={11} color="color" opacity={0.6}>
-            范围：{formatMetric(summary.min, decimals ?? 0, unit ?? "")} ~{" "}
+            {locale === "en" ? "Range: " : "范围："}
+            {formatMetric(summary.min, decimals ?? 0, unit ?? "")} ~{" "}
             {formatMetric(summary.max, decimals ?? 0, unit ?? "")}
           </Text>
         </YStack>
@@ -250,6 +270,7 @@ function MetricCard({
 
 export default function ReportsScreen() {
   const runtime = useCoreRuntime();
+  const { locale, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
   const params = useLocalSearchParams<{ runId?: string | string[] }>();
@@ -385,7 +406,7 @@ export default function ReportsScreen() {
           gap={14}
         >
           <Text fontSize={22} fontWeight="700" color="color" textAlign="center">
-            暂无评测报告与历史记录
+            {tr("暂无评测报告与历史记录", "No Benchmark Reports Yet")}
           </Text>
           <Text
             fontSize={14}
@@ -394,13 +415,16 @@ export default function ReportsScreen() {
             textAlign="center"
             lineHeight="21px"
           >
-            完成首次性能或 AIQ 智商跑分后，系统将自动在本地保存完整的 AIQ 仪表盘、5 维能力雷达、性能指标与逐题答题判分证据。
+            {tr(
+              "完成首次性能或 AIQ 智商跑分后，系统将自动在本地保存完整的 AIQ 仪表盘、5 维能力雷达、性能指标与逐题答题判分证据。",
+              "After your first speed or AIQ run, full AIQ gauges, 5D radar charts, performance KPIs, and per-case grading evidence are saved locally here.",
+            )}
           </Text>
           <XStack gap={12} flexWrap="wrap" justifyContent="center" marginTop={6}>
             <Link href="/benchmark" asChild>
               <Button backgroundColor="accentBackground">
                 <Text color="accentColor" fontWeight="700">
-                  前往开始跑分
+                  {tr("前往开始跑分", "Run Benchmark")}
                 </Text>
               </Button>
             </Link>
@@ -410,7 +434,7 @@ export default function ReportsScreen() {
                 borderWidth={1}
                 borderColor="borderColor"
               >
-                <Text color="color">先配置模型接口</Text>
+                <Text color="color">{tr("先配置模型接口", "Configure Models")}</Text>
               </Button>
             </Link>
             <Button
@@ -424,7 +448,7 @@ export default function ReportsScreen() {
               }}
             >
               <Text color="#38BDF8" fontWeight="700">
-                载入示例评测数据
+                {tr("载入示例评测数据", "Load Demo Data")}
               </Text>
             </Button>
           </XStack>
@@ -434,10 +458,10 @@ export default function ReportsScreen() {
   }
 
   const routeMeta = activeRun
-    ? getRouteBadgeMeta(activeRun.plan.provider.connectionMode)
+    ? getRouteBadgeMeta(activeRun.plan.provider.connectionMode, locale)
     : null;
   const activeStatusBadge = activeRun
-    ? getStatusBadgeMeta(activeRun.status)
+    ? getStatusBadgeMeta(activeRun.status, locale)
     : null;
 
   return (
@@ -459,17 +483,20 @@ export default function ReportsScreen() {
         >
           <YStack gap={2}>
             <Text fontSize={24} fontWeight="700" color="color">
-              评测报告与历史记录
+              {tr("评测报告与历史记录", "Benchmark Reports & History")}
             </Text>
             <Text fontSize={13} color="color" opacity={0.75}>
-              本地持久化共 {runs.length} 条运行记录 · 所有分数直接消费 Core RunResult，无 UI 重算
+              {tr(
+                `本地持久化共 ${runs.length} 条运行记录 · 所有分数直接消费 Core RunResult，无 UI 重算`,
+                `${runs.length} persisted local runs · All metrics rendered directly from Core RunResult`,
+              )}
             </Text>
           </YStack>
           <XStack gap={10} flexWrap="wrap">
             <Link href="/compare" asChild>
               <Button backgroundColor="accentBackground">
                 <Text color="accentColor" fontWeight="700" fontSize={13}>
-                  多模型横向对比
+                  {tr("多模型横向对比", "Compare Models")}
                 </Text>
               </Button>
             </Link>
@@ -480,7 +507,7 @@ export default function ReportsScreen() {
                 borderColor="borderColor"
               >
                 <Text color="color" fontSize={13}>
-                  新建跑分
+                  {tr("新建跑分", "New Run")}
                 </Text>
               </Button>
             </Link>
@@ -504,7 +531,7 @@ export default function ReportsScreen() {
           >
             <XStack justifyContent="space-between" alignItems="center">
               <Text fontSize={14} fontWeight="700" color="color">
-                历史记录（{filteredRuns.length}/{runs.length}）
+                {tr("历史记录", "History")} ({filteredRuns.length}/{runs.length})
               </Text>
               <Button
                 size="sm"
@@ -514,7 +541,7 @@ export default function ReportsScreen() {
                 borderColor="borderColor"
               >
                 <Text fontSize={11} color="color">
-                  刷新
+                  {tr("刷新", "Refresh")}
                 </Text>
               </Button>
             </XStack>
@@ -522,7 +549,10 @@ export default function ReportsScreen() {
             <Input
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="按模型名 / 厂商 / Run ID 筛选..."
+              placeholder={tr(
+                "按模型名 / 厂商 / Run ID 筛选...",
+                "Filter by model / vendor / Run ID...",
+              )}
               placeholderTextColor="placeholderColor"
               backgroundColor="background"
               borderColor="borderColor"
@@ -533,10 +563,10 @@ export default function ReportsScreen() {
             <XStack gap={6} flexWrap="wrap">
               {(
                 [
-                  { id: "all", label: "全部" },
-                  { id: "completed", label: "已完成" },
-                  { id: "partial", label: "部分完成" },
-                  { id: "interrupted", label: "中断/失败" },
+                  { id: "all", label: tr("全部", "All") },
+                  { id: "completed", label: tr("已完成", "Completed") },
+                  { id: "partial", label: tr("部分完成", "Partial") },
+                  { id: "interrupted", label: tr("中断/失败", "Interrupted") },
                 ] as const
               ).map((chip) => {
                 const active = statusFilter === chip.id;
@@ -563,15 +593,16 @@ export default function ReportsScreen() {
 
             {filteredRuns.length === 0 ? (
               <Text fontSize={12} color="color" opacity={0.7} paddingVertical={8}>
-                没有符合当前筛选条件的历史记录。
+                {tr("没有符合当前筛选条件的历史记录。", "No matching runs.")}
               </Text>
             ) : (
               <YStack gap={8}>
                 {filteredRuns.map((run) => {
                   const isSelected = activeRun?.runId === run.runId;
-                  const statusBadge = getStatusBadgeMeta(run.status);
+                  const statusBadge = getStatusBadgeMeta(run.status, locale);
                   const runRoute = getRouteBadgeMeta(
                     run.plan.provider.connectionMode,
+                    locale,
                   );
                   const aiqText =
                     run.aiqScore?.eligible && run.aiqScore.totalAIQ !== null
@@ -674,7 +705,7 @@ export default function ReportsScreen() {
                               fontSize={10}
                               color={isSelected ? "accentColor" : "color"}
                             >
-                              {isSelected ? "当前" : "查看"}
+                              {isSelected ? tr("当前", "Active") : tr("查看", "View")}
                             </Text>
                           </Button>
                           {isConfirmingDelete ? (
@@ -685,7 +716,7 @@ export default function ReportsScreen() {
                                 onPress={() => void handleDeleteRun(run.runId)}
                               >
                                 <Text fontSize={10} color="#FEE2E2" fontWeight="700">
-                                  确认删除
+                                  {tr("确认删除", "Confirm")}
                                 </Text>
                               </Button>
                               <Button
@@ -694,7 +725,7 @@ export default function ReportsScreen() {
                                 onPress={() => setConfirmDeleteId(null)}
                               >
                                 <Text fontSize={10} color="color">
-                                  取消
+                                  {tr("取消", "Cancel")}
                                 </Text>
                               </Button>
                             </XStack>
@@ -707,7 +738,7 @@ export default function ReportsScreen() {
                               onPress={() => setConfirmDeleteId(run.runId)}
                             >
                               <Text fontSize={10} color="#FB7185">
-                                删除
+                                {tr("删除", "Delete")}
                               </Text>
                             </Button>
                           )}
@@ -759,7 +790,8 @@ export default function ReportsScreen() {
                       </XStack>
                     </XStack>
                     <Text fontSize={13} color="color" opacity={0.8}>
-                      模型：{activeRun.plan.provider.model} · Run ID：{activeRun.runId}
+                      {tr("模型：", "Model: ")}
+                      {activeRun.plan.provider.model} · Run ID：{activeRun.runId}
                     </Text>
                   </YStack>
 
@@ -782,8 +814,8 @@ export default function ReportsScreen() {
                         color={showExportPreview ? "accentColor" : "color"}
                       >
                         {showExportPreview
-                          ? "收起导出与分享面板"
-                          : "导出报告 / 战绩分享卡"}
+                          ? tr("收起导出与分享面板", "Hide Export & Share")
+                          : tr("导出报告 / 战绩分享卡", "Export / Share Card")}
                       </Text>
                     </Button>
                   </XStack>
@@ -804,7 +836,8 @@ export default function ReportsScreen() {
                       fontWeight="600"
                       color={routeMeta.isProxy ? "#FEF3C7" : "color"}
                     >
-                      路由：{routeMeta.detailLabel}
+                      {tr("路由：", "Route: ")}
+                      {routeMeta.detailLabel}
                     </Text>
                   </XStack>
                   <XStack
@@ -816,7 +849,8 @@ export default function ReportsScreen() {
                     borderColor="borderColor"
                   >
                     <Text fontSize={11} color="color" opacity={0.85}>
-                      题库：{activeRun.plan.datasetId} v{activeRun.plan.datasetVersion}
+                      {tr("题库：", "Suite: ")}
+                      {activeRun.plan.datasetId} v{activeRun.plan.datasetVersion}
                     </Text>
                   </XStack>
                   <XStack
@@ -828,7 +862,8 @@ export default function ReportsScreen() {
                     borderColor="borderColor"
                   >
                     <Text fontSize={11} color="color" opacity={0.85}>
-                      算法：{activeRun.aiqScore?.algorithmVersion ?? "aiq-v1.0.0"}
+                      {tr("算法：", "Algo: ")}
+                      {activeRun.aiqScore?.algorithmVersion ?? "aiq-v1.0.0"}
                     </Text>
                   </XStack>
                   <XStack
@@ -840,7 +875,8 @@ export default function ReportsScreen() {
                     borderColor="borderColor"
                   >
                     <Text fontSize={11} color="color" opacity={0.85}>
-                      轮次：{activeRun.plan.mode.logicalRounds}x · 平台：
+                      {tr("轮次：", "Rounds: ")}
+                      {activeRun.plan.mode.logicalRounds}x · {tr("平台：", "Platform: ")}
                       {activeRun.plan.platform}
                     </Text>
                   </XStack>
@@ -853,7 +889,8 @@ export default function ReportsScreen() {
                     borderColor="borderColor"
                   >
                     <Text fontSize={11} color="color" opacity={0.85}>
-                      开始：{formatIsoDateTime(activeRun.startedAt)}
+                      {tr("开始：", "Started: ")}
+                      {formatIsoDateTime(activeRun.startedAt)}
                     </Text>
                   </XStack>
                 </XStack>
@@ -882,8 +919,11 @@ export default function ReportsScreen() {
                 </YStack>
                 <YStack flex={1.35} minWidth={280}>
                   <RadarChart
-                    title="5 维能力雷达图"
-                    subtitle="各维度均按 0–100 标准化；缺失维度记为 N/A"
+                    title={tr("5 维能力雷达图", "5-Dimension Capability Radar")}
+                    subtitle={tr(
+                      "各维度均按 0–100 标准化；缺失维度记为 N/A",
+                      "Normalized 0–100 per dimension; missing dimensions shown as N/A",
+                    )}
                     series={[
                       aiqScoreToRadarSeries({
                         id: activeRun.runId,
@@ -900,7 +940,8 @@ export default function ReportsScreen() {
               {/* 4 Performance Metric Cards */}
               <XStack gap={12} flexWrap="wrap">
                 <MetricCard
-                  title="首字延迟 TTFT（均值）"
+                  locale={locale}
+                  title={tr("首字延迟 TTFT（均值）", "TTFT (Mean)")}
                   primary={formatMetric(
                     activeRun.performance.ttftMs.mean,
                     0,
@@ -911,7 +952,8 @@ export default function ReportsScreen() {
                   decimals={0}
                 />
                 <MetricCard
-                  title="生成吞吐 Throughput（均值）"
+                  locale={locale}
+                  title={tr("生成吞吐 Throughput（均值）", "Throughput (Mean)")}
                   primary={formatMetric(
                     activeRun.performance.throughputTokensPerSecond.mean,
                     1,
@@ -920,10 +962,14 @@ export default function ReportsScreen() {
                   summary={activeRun.performance.throughputTokensPerSecond}
                   unit="tok/s"
                   decimals={1}
-                  footnote="仅计入 eligible_visible_output 可信 Token"
+                  footnote={tr(
+                    "仅计入 eligible_visible_output 可信 Token",
+                    "Visible output tokens only (eligible_visible_output)",
+                  )}
                 />
                 <MetricCard
-                  title="总延迟 Total Latency（均值）"
+                  locale={locale}
+                  title={tr("总延迟 Total Latency（均值）", "Total Latency (Mean)")}
                   primary={formatMetric(
                     activeRun.performance.totalLatencyMs.mean,
                     0,
@@ -934,9 +980,13 @@ export default function ReportsScreen() {
                   decimals={0}
                 />
                 <MetricCard
-                  title="终态成功率 Success Rate"
+                  locale={locale}
+                  title={tr("终态成功率 Success Rate", "Terminal Success Rate")}
                   primary={formatPercent(activeRun.performance.successRate)}
-                  footnote={`成功 ${activeRun.performance.successfulUnitCount} / 终态 ${activeRun.performance.eligibleTerminalUnitCount}（排除 Warmup ${activeRun.performance.excludedWarmupUnitCount}、重试 ${activeRun.performance.excludedRetryAttemptCount}）`}
+                  footnote={tr(
+                    `成功 ${activeRun.performance.successfulUnitCount} / 终态 ${activeRun.performance.eligibleTerminalUnitCount}（排除 Warmup ${activeRun.performance.excludedWarmupUnitCount}、重试 ${activeRun.performance.excludedRetryAttemptCount}）`,
+                    `OK ${activeRun.performance.successfulUnitCount} / Terminal ${activeRun.performance.eligibleTerminalUnitCount} (excl. ${activeRun.performance.excludedWarmupUnitCount} warmup, ${activeRun.performance.excludedRetryAttemptCount} retries)`,
+                  )}
                 />
               </XStack>
 
@@ -957,17 +1007,21 @@ export default function ReportsScreen() {
                 >
                   <YStack gap={2}>
                     <Text fontSize={16} fontWeight="700" color="color">
-                      逐题答题与判分复查（{unitGroups.length} 个逻辑单元）
+                      {tr("逐题答题与判分复查", "Per-Case Transcript & Grading Audit")} (
+                      {unitGroups.length} {tr("个逻辑单元", "units")})
                     </Text>
                     <Text fontSize={12} color="color" opacity={0.7}>
-                      点击任意条目展开查看脱敏后的模型完整输出、客观验证器解释、Judge 分项依据及重试错误轨迹
+                      {tr(
+                        "点击任意条目展开查看脱敏后的模型完整输出、客观验证器解释、Judge 分项依据及重试错误轨迹",
+                        "Expand any item to inspect redacted model output, objective verifier details, Judge rubric evidence, and retry traces",
+                      )}
                     </Text>
                   </YStack>
                 </XStack>
 
                 {unitGroups.length === 0 ? (
                   <Text fontSize={13} color="color" opacity={0.7}>
-                    该次运行暂无已持久化的题目尝试记录。
+                    {tr("该次运行暂无已持久化的题目尝试记录。", "No persisted attempts for this run.")}
                   </Text>
                 ) : (
                   <YStack gap={8}>
@@ -977,16 +1031,16 @@ export default function ReportsScreen() {
                       const caseTitle = group.caseMeta?.title ?? group.caseId;
                       const dimLabel =
                         group.caseMeta?.kind === "aiq"
-                          ? AIQ_DIMENSION_META[group.caseMeta.dimension].labelZh
-                          : "性能基准";
+                          ? getDimensionLabel(group.caseMeta.dimension, locale, true)
+                          : tr("性能基准", "Speed");
 
                       const scoreText = (() => {
                         const ev = finalAtt.evaluation;
-                        if (!ev) return "无评分";
+                        if (!ev) return tr("无评分", "Unscored");
                         if (ev.mode === "objective" || ev.mode === "llm_judge") {
                           return `${ev.pointsAwarded.toFixed(2)} / ${ev.maxPoints}`;
                         }
-                        return `已跳过 (${ev.reason})`;
+                        return `${tr("已跳过", "Skipped")} (${ev.reason})`;
                       })();
 
                       const statusColor =
@@ -1031,9 +1085,15 @@ export default function ReportsScreen() {
                                   </Text>
                                 </XStack>
                                 <Text fontSize={11} color="color" opacity={0.65}>
-                                  第 {group.logicalRound} 轮 · 尝试 #{finalAtt.attempt}
+                                  {tr(
+                                    `第 ${group.logicalRound} 轮 · 尝试 #${finalAtt.attempt}`,
+                                    `Round ${group.logicalRound} · Attempt #${finalAtt.attempt}`,
+                                  )}
                                   {group.priorRetries.length > 0
-                                    ? `（含 ${group.priorRetries.length} 次重试）`
+                                    ? tr(
+                                        `（含 ${group.priorRetries.length} 次重试）`,
+                                        ` (${group.priorRetries.length} retries)`,
+                                      )
                                     : ""}
                                 </Text>
                               </XStack>
@@ -1043,10 +1103,12 @@ export default function ReportsScreen() {
                                   fontWeight="700"
                                   color={statusColor as `#${string}`}
                                 >
-                                  状态：{finalAtt.status}
+                                  {tr("状态：", "Status: ")}
+                                  {finalAtt.status}
                                 </Text>
                                 <Text fontSize={11} fontWeight="600" color="#38BDF8">
-                                  得分：{scoreText}
+                                  {tr("得分：", "Score: ")}
+                                  {scoreText}
                                 </Text>
                                 {finalAtt.performance ? (
                                   <Text fontSize={11} color="color" opacity={0.75}>
@@ -1056,7 +1118,7 @@ export default function ReportsScreen() {
                                       0,
                                       "ms",
                                     )}{" "}
-                                    · 耗时{" "}
+                                    · {tr("耗时", "Latency")}{" "}
                                     {formatMetric(
                                       finalAtt.performance.totalLatencyMs,
                                       0,
@@ -1075,7 +1137,9 @@ export default function ReportsScreen() {
                               borderColor="borderColor"
                             >
                               <Text fontSize={11} color="color">
-                                {expanded ? "收起详情" : "展开详情"}
+                                {expanded
+                                  ? tr("收起详情", "Collapse")
+                                  : tr("展开详情", "Inspect")}
                               </Text>
                             </Button>
                           </XStack>
@@ -1092,17 +1156,18 @@ export default function ReportsScreen() {
                               {finalAtt.performance ? (
                                 <XStack gap={10} flexWrap="wrap">
                                   <Text fontSize={11} color="color" opacity={0.8}>
-                                    Token 计数来源：
+                                    {tr("Token 计数来源：", "Token Source: ")}
                                     {formatTokenSourceLabel(
                                       finalAtt.performance.tokenCounts.source,
+                                      locale,
                                     )}
                                   </Text>
                                   <Text fontSize={11} color="color" opacity={0.8}>
-                                    输出 Tokens：
+                                    {tr("输出 Tokens：", "Output Tokens: ")}
                                     {finalAtt.performance.tokenCounts.output ?? "N/A"}
                                   </Text>
                                   <Text fontSize={11} color="color" opacity={0.8}>
-                                    吞吐：
+                                    {tr("吞吐：", "Throughput: ")}
                                     {formatMetric(
                                       finalAtt.performance
                                         .throughputTokensPerSecond,
@@ -1129,7 +1194,10 @@ export default function ReportsScreen() {
                                   gap={6}
                                 >
                                   <Text fontSize={12} fontWeight="700" color="color">
-                                    模型完整输出（脱敏持久化文本）
+                                    {tr(
+                                      "模型完整输出（脱敏持久化文本）",
+                                      "Model Output (Redacted Transcript)",
+                                    )}
                                   </Text>
                                   {finalAtt.output ? (
                                     <XStack gap={6} flexWrap="wrap">
@@ -1153,13 +1221,19 @@ export default function ReportsScreen() {
                                           }
                                         >
                                           {finalAtt.output.redaction.applied
-                                            ? `已脱敏 · ${finalAtt.output.redaction.ruleVersion} · 命中 ${finalAtt.output.redaction.matchCount} 处`
-                                            : `已扫描 · ${finalAtt.output.redaction.ruleVersion} · 无敏感命中`}
+                                            ? tr(
+                                                `已脱敏 · ${finalAtt.output.redaction.ruleVersion} · 命中 ${finalAtt.output.redaction.matchCount} 处`,
+                                                `Redacted · ${finalAtt.output.redaction.ruleVersion} · ${finalAtt.output.redaction.matchCount} hits`,
+                                              )
+                                            : tr(
+                                                `已扫描 · ${finalAtt.output.redaction.ruleVersion} · 无敏感命中`,
+                                                `Scanned · ${finalAtt.output.redaction.ruleVersion} · Clean`,
+                                              )}
                                         </Text>
                                       </XStack>
                                       {finalAtt.output.truncatedForStorage ? (
                                         <Text fontSize={10} color="#F59E0B">
-                                          已按存储上限截断
+                                          {tr("已按存储上限截断", "Truncated for storage")}
                                         </Text>
                                       ) : null}
                                     </XStack>
@@ -1174,7 +1248,7 @@ export default function ReportsScreen() {
                                   {finalAtt.output?.text &&
                                   finalAtt.output.text.length > 0
                                     ? finalAtt.output.text
-                                    : "（无输出文本）"}
+                                    : tr("（无输出文本）", "(Empty output)")}
                                 </Text>
                               </YStack>
 
@@ -1189,7 +1263,7 @@ export default function ReportsScreen() {
                                   backgroundColor="backgroundHover"
                                 >
                                   <Text fontSize={12} fontWeight="700" color="color">
-                                    判分证据（{finalAtt.evaluation.mode}）
+                                    {tr("判分证据", "Grading Evidence")} ({finalAtt.evaluation.mode})
                                   </Text>
 
                                   {finalAtt.evaluation.mode === "objective" ? (
@@ -1204,18 +1278,19 @@ export default function ReportsScreen() {
                                         }
                                       >
                                         {finalAtt.evaluation.passed
-                                          ? "客观验证通过"
-                                          : "客观验证未通过"}{" "}
+                                          ? tr("客观验证通过", "Objective Pass")
+                                          : tr("客观验证未通过", "Objective Fail")}{" "}
                                         · {finalAtt.evaluation.pointsAwarded} /{" "}
                                         {finalAtt.evaluation.maxPoints}
                                       </Text>
                                       <Text fontSize={12} color="color" opacity={0.85}>
-                                        解释：{finalAtt.evaluation.explanation}
+                                        {tr("解释：", "Explanation: ")}
+                                        {finalAtt.evaluation.explanation}
                                       </Text>
                                       {finalAtt.evaluation.extractedValue !==
                                       undefined ? (
                                         <Text fontSize={11} color="color" opacity={0.75}>
-                                          提取值：
+                                          {tr("提取值：", "Extracted: ")}
                                           {JSON.stringify(
                                             finalAtt.evaluation.extractedValue,
                                           )}
@@ -1225,14 +1300,15 @@ export default function ReportsScreen() {
                                   ) : finalAtt.evaluation.mode === "llm_judge" ? (
                                     <YStack gap={8}>
                                       <Text fontSize={12} color="color" opacity={0.85}>
-                                        Judge：{finalAtt.evaluation.judge.displayName} (
+                                        Judge: {finalAtt.evaluation.judge.displayName} (
                                         {finalAtt.evaluation.judge.model}) · Rubric{" "}
-                                        {finalAtt.evaluation.rubricVersion} · 得分{" "}
+                                        {finalAtt.evaluation.rubricVersion} · {tr("得分", "Score")}{" "}
                                         {finalAtt.evaluation.pointsAwarded.toFixed(2)} /{" "}
                                         {finalAtt.evaluation.maxPoints}
                                       </Text>
                                       <Text fontSize={12} color="color" opacity={0.9}>
-                                        综合评语：{finalAtt.evaluation.rationale}
+                                        {tr("综合评语：", "Rationale: ")}
+                                        {finalAtt.evaluation.rationale}
                                       </Text>
                                       <YStack gap={6}>
                                         {finalAtt.evaluation.criteria.map((c) => (
@@ -1250,8 +1326,8 @@ export default function ReportsScreen() {
                                               fontWeight="700"
                                               color="color"
                                             >
-                                              分项 {c.criterionId}：{c.score}（区间{" "}
-                                              {c.minScore}–{c.maxScore}）
+                                              {tr("分项", "Criterion")} {c.criterionId}:{" "}
+                                              {c.score} ({c.minScore}–{c.maxScore})
                                             </Text>
                                             {c.evidence.length > 0 ? (
                                               c.evidence.map((evText, idx) => (
@@ -1270,7 +1346,7 @@ export default function ReportsScreen() {
                                                 color="color"
                                                 opacity={0.6}
                                               >
-                                                无逐项引用证据
+                                                {tr("无逐项引用证据", "No cited evidence")}
                                               </Text>
                                             )}
                                           </YStack>
@@ -1279,7 +1355,8 @@ export default function ReportsScreen() {
                                     </YStack>
                                   ) : (
                                     <Text fontSize={12} color="color" opacity={0.75}>
-                                      跳过原因：{finalAtt.evaluation.reason}
+                                      {tr("跳过原因：", "Skip reason: ")}
+                                      {finalAtt.evaluation.reason}
                                     </Text>
                                   )}
                                 </YStack>
@@ -1296,12 +1373,13 @@ export default function ReportsScreen() {
                                   backgroundColor="#450A0A"
                                 >
                                   <Text fontSize={12} fontWeight="700" color="#FCA5A5">
-                                    失败错误：{finalAtt.error.code}（阶段：
+                                    {tr("失败错误：", "Error: ")}
+                                    {finalAtt.error.code} ({tr("阶段：", "phase: ")}
                                     {finalAtt.error.phase}
                                     {finalAtt.error.httpStatus !== undefined
                                       ? ` · HTTP ${finalAtt.error.httpStatus}`
                                       : ""}
-                                    ）
+                                    )
                                   </Text>
                                   <Text fontSize={12} color="#FEE2E2">
                                     {finalAtt.error.message}
@@ -1320,7 +1398,10 @@ export default function ReportsScreen() {
                                   backgroundColor="backgroundHover"
                                 >
                                   <Text fontSize={12} fontWeight="700" color="#F59E0B">
-                                    重试轨迹（共 {group.priorRetries.length} 次前序失败尝试，已从聚合指标排除）
+                                    {tr(
+                                      `重试轨迹（共 ${group.priorRetries.length} 次前序失败尝试，已从聚合指标排除）`,
+                                      `Retry Trace (${group.priorRetries.length} prior failed attempts excluded from aggregates)`,
+                                    )}
                                   </Text>
                                   {group.priorRetries.map((retryAtt) => (
                                     <Text
@@ -1329,10 +1410,10 @@ export default function ReportsScreen() {
                                       color="color"
                                       opacity={0.8}
                                     >
-                                      • 尝试 #{retryAtt.attempt}（{retryAtt.status}）：
+                                      • {tr("尝试", "Attempt")} #{retryAtt.attempt} ({retryAtt.status}):{" "}
                                       {retryAtt.error
                                         ? `[${retryAtt.error.code}] ${retryAtt.error.message}`
-                                        : "未记录错误详情"}
+                                        : tr("未记录错误详情", "No error detail recorded")}
                                     </Text>
                                   ))}
                                 </YStack>

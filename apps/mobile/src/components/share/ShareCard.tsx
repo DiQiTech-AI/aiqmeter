@@ -11,6 +11,7 @@ import Svg, {
 import { Text, XStack, YStack, useMedia } from "tamagui";
 import type { AIQDimension } from "@aiqmeter/core";
 import type { ShareCardData } from "@/features/export";
+import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
 
 export interface ShareCardProps {
   readonly data: ShareCardData;
@@ -36,13 +37,18 @@ function clampScore(value: number | null): number {
 function getTierMeta(
   score: number | null,
   eligible: boolean,
+  locale: AppLocale,
 ): {
   readonly code: string;
   readonly label: string;
   readonly color: `#${string}`;
 } {
   if (!eligible || score === null || !Number.isFinite(score)) {
-    return { code: "N/A", label: "未完成五维评分", color: "#64748B" };
+    return {
+      code: "N/A",
+      label: locale === "en" ? "INCOMPLETE 5D" : "未完成五维评分",
+      color: "#64748B",
+    };
   }
   if (score >= 90) {
     return { code: "S+", label: "FLAGSHIP TIER", color: "#38BDF8" };
@@ -234,8 +240,9 @@ function DimensionBarSvg({
 
 export function ShareCard({ data }: ShareCardProps) {
   const media = useMedia();
+  const { locale, tr } = useI18n();
   const isWide = media.md || media.lg;
-  const tier = getTierMeta(data.totalAIQ, data.aiqEligible);
+  const tier = getTierMeta(data.totalAIQ, data.aiqEligible, locale);
 
   return (
     <YStack
@@ -342,8 +349,8 @@ export function ShareCard({ data }: ShareCardProps) {
           <AiqGaugeSvg score={data.totalAIQ} eligible={data.aiqEligible} />
           <Text fontSize={11} color="#94A3B8" textAlign="center">
             {data.aiqEligible
-              ? "五维加权综合智商指数"
-              : "尚有维度缺测，暂不计总分"}
+              ? tr("五维加权综合智商指数", "5-Dimension Weighted AIQ Index")
+              : tr("尚有维度缺测，暂不计总分", "Incomplete dimensions; total N/A")}
           </Text>
         </YStack>
 
@@ -354,13 +361,13 @@ export function ShareCard({ data }: ShareCardProps) {
             letterSpacing={0.8}
             color="#94A3B8"
           >
-            五维能力分解（AIQ DIMENSIONS）
+            {tr("五维能力分解（AIQ DIMENSIONS）", "AIQ DIMENSIONS BREAKDOWN")}
           </Text>
           {data.dimensions.map((item) => (
             <YStack key={item.dimension} gap={4}>
               <XStack justifyContent="space-between" alignItems="center">
                 <Text fontSize={13} fontWeight="600" color="#E2E8F0">
-                  {item.label}
+                  {getDimensionLabel(item.dimension, locale, true)}
                 </Text>
                 <Text fontSize={13} fontWeight="700" color="#F8FAFC">
                   {item.score !== null && Number.isFinite(item.score)
@@ -387,7 +394,7 @@ export function ShareCard({ data }: ShareCardProps) {
           gap={4}
         >
           <Text fontSize={11} fontWeight="600" color="#94A3B8">
-            TTFT 首字延迟
+            {tr("TTFT 首字延迟", "TTFT First Token")}
           </Text>
           <Text fontSize={18} fontWeight="800" color="#38BDF8">
             {formatMetricValue(data.ttftMeanMs, 0, "ms")}
@@ -408,7 +415,7 @@ export function ShareCard({ data }: ShareCardProps) {
           gap={4}
         >
           <Text fontSize={11} fontWeight="600" color="#94A3B8">
-            生成吞吐速度
+            {tr("生成吞吐速度", "Throughput")}
           </Text>
           <Text fontSize={18} fontWeight="800" color="#10B981">
             {formatMetricValue(data.throughputMeanTps, 1, "tok/s")}
@@ -429,13 +436,13 @@ export function ShareCard({ data }: ShareCardProps) {
           gap={4}
         >
           <Text fontSize={11} fontWeight="600" color="#94A3B8">
-            任务成功率
+            {tr("任务成功率", "Success Rate")}
           </Text>
           <Text fontSize={18} fontWeight="800" color="#C084FC">
             {formatSuccessRate(data.successRate)}
           </Text>
           <Text fontSize={11} color="#64748B">
-            终态逻辑单元统计
+            {tr("终态逻辑单元统计", "Terminal units")}
           </Text>
         </YStack>
 
@@ -450,13 +457,13 @@ export function ShareCard({ data }: ShareCardProps) {
           gap={4}
         >
           <Text fontSize={11} fontWeight="600" color="#94A3B8">
-            有效样本数
+            {tr("有效样本数", "Samples")}
           </Text>
           <Text fontSize={18} fontWeight="800" color="#FBBF24">
             {data.sampleCount}
           </Text>
           <Text fontSize={11} color="#64748B">
-            非 Warmup 性能样本
+            {tr("非 Warmup 性能样本", "Non-warmup runs")}
           </Text>
         </YStack>
       </XStack>
@@ -473,17 +480,17 @@ export function ShareCard({ data }: ShareCardProps) {
       >
         <XStack gap={12} flexWrap="wrap">
           <Text fontSize={11} color="#94A3B8">
-            题库版本: v{data.datasetVersion}
+            {tr("题库版本", "Suite")}: v{data.datasetVersion}
           </Text>
           <Text fontSize={11} color="#94A3B8">
-            算法: {data.algorithmVersion}
+            {tr("算法", "Algo")}: {data.algorithmVersion}
           </Text>
           <Text fontSize={11} color="#94A3B8">
-            日期: {data.date}
+            {tr("日期", "Date")}: {data.date}
           </Text>
         </XStack>
         <Text fontSize={11} fontWeight="600" color="#34D399">
-          隐私白名单脱敏 · 不含端点与密钥
+          {tr("隐私白名单脱敏 · 不含端点与密钥", "Redacted · Zero keys or endpoints")}
         </Text>
       </XStack>
     </YStack>
