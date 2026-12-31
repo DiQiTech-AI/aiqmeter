@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Support &amp; FAQ — AIQMeter</title>
+  <meta name="description" content="AIQMeter Technical Support, Quick Start, and Frequently Asked Questions for iOS, Android, and Web." />
+  <meta name="theme-color" content="#0b101b" />
+  <link rel="canonical" href="https://diqitech.ai/aiqmeter/support.html" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .legal-shell { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; position: relative; z-index: 1; }
+    .legal-card { background: rgba(16, 24, 41, 0.85); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 18px; padding: 32px; margin-bottom: 24px; backdrop-filter: blur(10px); }
+    .legal-card h1 { font-size: clamp(1.8rem, 3vw, 2.3rem); margin: 0 0 12px; color: #f8fafc; }
+    .legal-card h2 { font-size: 1.35rem; margin: 28px 0 12px; color: #38bdf8; border-bottom: 1px solid rgba(148, 163, 184, 0.16); padding-bottom: 8px; }
+    .legal-card h3 { font-size: 1.05rem; margin: 20px 0 8px; color: #e2e8f0; }
+    .legal-card p, .legal-card li { color: #cbd5e1; line-height: 1.75; font-size: 0.96rem; }
+    .legal-card ul, .legal-card ol { padding-left: 22px; margin: 8px 0 14px; }
+    .legal-card code { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 6px; padding: 2px 6px; font-size: 0.88em; color: #7dd3fc; }
+    .legal-meta { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 0.88rem; color: #94a3b8; margin-top: 8px; }
+    .legal-nav { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .legal-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(15, 23, 42, 0.8); color: #e2e8f0; text-decoration: none; font-size: 0.86rem; font-weight: 600; }
+    .legal-pill:hover { border-color: #38bdf8; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-cyan" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <a class="brand-logo" href="./" aria-label="AIQMeter Home">
+          <img class="brand-mark" src="assets/icon.png" alt="" width="30" height="30" />
+          <span class="brand-wordmark">AIQ<span class="brand-wordmark-accent">Meter</span></span>
+        </a>
+        <a class="brand-parent" href="https://diqitech.ai/" target="_blank" rel="noopener noreferrer">by DiQi Tech</a>
+      </div>
+      <nav class="nav-links" aria-label="Support Navigation">
+        <a href="./">Overview</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="support.html">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal-shell">
+    <div class="legal-nav">
+      <a class="legal-pill" href="#quickstart">Quick Start</a>
+      <a class="legal-pill" href="#faq">FAQ</a>
+      <a class="legal-pill" href="privacy.html">Privacy Policy &rarr;</a>
+    </div>
+
+    <article class="legal-card">
+      <h1>AIQMeter Support &amp; FAQ / 技术支持</h1>
+      <div class="legal-meta">
+        <span><strong>Application:</strong> AIQMeter (<code>com.aiqmeter.app</code>)</span>
+        <span><strong>Email:</strong> <a href="mailto:bladebai@gmail.com" style="color:#38bdf8;">bladebai@gmail.com</a></span>
+        <span><strong>Issues:</strong> <a href="https://github.com/DiQiTech-AI/aiqmeter/issues" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">GitHub Issues</a></span>
+      </div>
+
+      <h2 id="quickstart">Quick Start / 快速上手</h2>
+      <ol>
+        <li>
+          <strong>Try Without an API Key (Built-in Demo Mode):</strong> Open AIQMeter and tap
+          <strong>"Load Demo Data (No API Key)"</strong> / <strong>"载入示例评测数据"</strong> on the Home or Reports screen to explore
+          the full AIQ gauge, 5-dimension capability radar, side-by-side multi-model comparison, and shareable export cards immediately.
+        </li>
+        <li>
+          <strong>Connect Your Own Model Provider:</strong> Open <strong>Models &amp; Providers</strong>, select from 12 built-in
+          domestic &amp; international providers (OpenAI, Claude, Gemini, DeepSeek, Qwen, GLM, Kimi, Doubao, MiniMax, SiliconFlow,
+          Grok, OpenRouter) or custom OpenAI-Compatible endpoints, pick a model from the dropdown, paste your API Key (<code>sk-...</code>),
+          and tap <strong>Save &amp; Quick Test</strong>.
+        </li>
+        <li>
+          <strong>Run Speed &amp; 5D AIQ Benchmarks:</strong> Open <strong>Benchmark</strong> to measure real streaming TTFT,
+          visible-token throughput, total latency (Mean / P95), and 5-dimension AIQ scores with checkpoint resume and offline regrading.
+        </li>
+      </ol>
+
+      <h2 id="faq">Frequently Asked Questions / 常见问题</h2>
+
+      <h3>Where are my API keys stored? / 我的 API Key 保存在哪里？</h3>
+      <p>
+        Strictly on your device using Apple Keychain (iOS) or Android Keystore (Android) via <code>expo-secure-store</code>.
+        On Web, keys remain in active tab memory only and are cleared when you refresh or close the tab.
+      </p>
+
+      <h3>How do I switch between English and Chinese? / 如何切换中英文界面？</h3>
+      <p>
+        AIQMeter automatically matches your device system language on first launch. You can switch anytime by tapping the
+        <strong>EN / 中文</strong> button in the top-right corner of any screen; your choice is saved locally.
+      </p>
+
+      <h3>Why does a reasoning/thinking model show <code>Throughput: N/A</code>? / 为什么部分推理模型显示吞吐为 N/A？</h3>
+      <p>
+        To keep throughput comparisons apples-to-apples (ADR-004), provider usage counts that mix hidden chain-of-thought
+        reasoning tokens into completion tokens without separating them are excluded from visible-token throughput aggregation.
+      </p>
+
+      <h3>How do I report a bug or request a provider/model? / 如何反馈问题或建议新增模型？</h3>
+      <p>
+        Send an email to <a href="mailto:bladebai@gmail.com" style="color:#38bdf8;">bladebai@gmail.com</a> or open an issue on
+        <a href="https://github.com/DiQiTech-AI/aiqmeter/issues" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">github.com/DiQiTech-AI/aiqmeter/issues</a>.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

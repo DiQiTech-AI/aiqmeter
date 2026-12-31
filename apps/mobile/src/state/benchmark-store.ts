@@ -11,6 +11,7 @@ import {
   createCancellationController,
   type CancellationController,
 } from "@/adapters";
+import { useI18n } from "@/i18n";
 import { DEFAULT_BENCHMARK_DATASET } from "@/datasets/default-dataset";
 import {
   createIdleLiveSnapshot,
@@ -83,6 +84,7 @@ export function buildReportHref(runId: RunId): ReportHref {
 
 export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
   const runtime = useCoreRuntime();
+  const { locale, tr } = useI18n();
   const datasetSummary = useMemo(
     () => summarizeDataset(DEFAULT_BENCHMARK_DATASET),
     [],
@@ -269,10 +271,17 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
 
   const stopAndSaveCheckpoint = useCallback(() => {
     if (cancellationRef.current) {
-      cancellationRef.current.cancel("用户手动停止跑分并保存断点");
-      setNotice("正在停止当前请求并保存断点...");
+      cancellationRef.current.cancel(
+        tr("用户手动停止跑分并保存断点", "Stopped by user and checkpoint saved"),
+      );
+      setNotice(
+        tr(
+          "正在停止当前请求并保存断点...",
+          "Stopping current request and saving checkpoint...",
+        ),
+      );
     }
-  }, []);
+  }, [tr]);
 
   const runWithLifecycle = useCallback(
     async (
@@ -309,12 +318,20 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
       } catch (err: unknown) {
         if (mountedRef.current) {
           const message =
-            err instanceof Error ? err.message : "执行跑分时发生未知异常。";
+            err instanceof Error
+              ? err.message
+              : tr(
+                  "执行跑分时发生未知异常。",
+                  "Unexpected error while running benchmark.",
+                );
           setActiveError({
             code: "unknown",
-            headline: "跑分编排异常",
+            headline: tr("跑分编排异常", "Benchmark Orchestration Error"),
             detail: message,
-            actionHint: "请检查模型配置后重试。",
+            actionHint: tr(
+              "请检查模型配置后重试。",
+              "Verify your provider configuration and retry.",
+            ),
           });
         }
         return null;
@@ -325,16 +342,22 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
         }
       }
     },
-    [isRunning, runtime],
+    [isRunning, runtime, tr],
   );
 
   const startBenchmark = useCallback(async (): Promise<RunResult | null> => {
     if (!selectedProvider) {
       setActiveError({
         code: "invalid_provider_response",
-        headline: "尚未选择被测模型",
-        detail: "请先在模型配置页添加至少一个模型接口配置。",
-        actionHint: "点击前往模型配置页添加 Provider 后返回本页。",
+        headline: tr("尚未选择被测模型", "No Target Model Selected"),
+        detail: tr(
+          "请先在模型配置页添加至少一个模型接口配置。",
+          "Add at least one model provider in Models & Providers first.",
+        ),
+        actionHint: tr(
+          "点击前往模型配置页添加 Provider 后返回本页。",
+          "Open Models & Providers to add a provider, then return here.",
+        ),
         suggestedRoute: "/providers",
       });
       return null;
@@ -347,6 +370,7 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
         roundPreset,
         ...(judgeProvider !== null ? { judgeProvider } : {}),
         judgeConsentGranted: effectiveJudgeConsent,
+        locale,
         signal: controller.token,
         onSnapshot: (snap) => {
           if (mountedRef.current) {
@@ -362,11 +386,13 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
   }, [
     effectiveJudgeConsent,
     judgeProvider,
+    locale,
     roundPreset,
     runWithLifecycle,
     runtime,
     selectedProvider,
     suiteMode,
+    tr,
   ]);
 
   const continueFromCheckpoint = useCallback(
@@ -376,6 +402,7 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
           runId,
           ...(judgeProvider !== null ? { judgeProvider } : {}),
           judgeConsentGranted: effectiveJudgeConsent,
+          locale,
           signal: controller.token,
           onSnapshot: (snap) => {
             if (mountedRef.current) {
@@ -389,7 +416,7 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
         return outcome;
       });
     },
-    [effectiveJudgeConsent, judgeProvider, runWithLifecycle, runtime],
+    [effectiveJudgeConsent, judgeProvider, locale, runWithLifecycle, runtime],
   );
 
   const regradeRun = useCallback(
@@ -399,6 +426,7 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
           runId,
           ...(judgeProvider !== null ? { judgeProvider } : {}),
           judgeConsentGranted: effectiveJudgeConsent,
+          locale,
           signal: controller.token,
           onSnapshot: (snap) => {
             if (mountedRef.current) {
@@ -410,12 +438,17 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
           },
         });
         if (mountedRef.current) {
-          setNotice("已完成仅重新判分（regrade_only），未重复调用被测模型。");
+          setNotice(
+            tr(
+              "已完成仅重新判分（regrade_only），未重复调用被测模型。",
+              "Offline regrade_only complete without re-invoking the target model.",
+            ),
+          );
         }
         return outcome;
       });
     },
-    [effectiveJudgeConsent, judgeProvider, runWithLifecycle, runtime],
+    [effectiveJudgeConsent, judgeProvider, locale, runWithLifecycle, runtime, tr],
   );
 
   const discardRun = useCallback(
@@ -426,10 +459,10 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
       const refreshed = await listRecoverableRuns(runtime);
       if (mountedRef.current) {
         setRecoverableRuns(refreshed);
-        setNotice("已丢弃该断点记录。");
+        setNotice(tr("已丢弃该断点记录。", "Checkpoint discarded."));
       }
     },
-    [isRunning, runtime],
+    [isRunning, runtime, tr],
   );
 
   const lastCompletedReportHref = useMemo(

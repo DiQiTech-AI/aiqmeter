@@ -276,7 +276,9 @@ export default function ProvidersScreen() {
             ? trimmedBaseUrl
             : undefined;
 
-      const result = await saveProvider(runtime, {
+      const result = await saveProvider(
+        runtime,
+        {
         ...(form.editingId !== undefined ? { existingId: form.editingId } : {}),
         presetKind: activePreset.protocolKind,
         displayName: form.displayName.trim() || `${activePreset.shortLabel} (${form.model.trim()})`,
@@ -307,7 +309,9 @@ export default function ProvidersScreen() {
                 : {}),
             }
           : {}),
-      });
+        },
+        locale,
+      );
 
       await refreshProviders();
       setFormNotice(
@@ -364,7 +368,12 @@ export default function ProvidersScreen() {
   const handleTestConnectivity = async (providerId: ProviderId) => {
     setTestingMap((prev) => ({ ...prev, [providerId]: true }));
     try {
-      const diag = await testProviderConnectivity(runtime, providerId);
+      const diag = await testProviderConnectivity(
+        runtime,
+        providerId,
+        undefined,
+        locale,
+      );
       setDiagnosticsMap((prev) => ({ ...prev, [providerId]: diag }));
     } finally {
       setTestingMap((prev) => ({ ...prev, [providerId]: false }));

@@ -134,6 +134,7 @@ export interface ExecuteBenchmarkInput {
   readonly roundPreset: RoundPreset;
   readonly judgeProvider?: Provider;
   readonly judgeConsentGranted: boolean;
+  readonly locale?: "zh" | "en";
   readonly signal?: CancellationToken;
   readonly onSnapshot?: (snapshot: LiveBenchmarkSnapshot) => void;
 }
@@ -142,6 +143,7 @@ export interface ResumeBenchmarkInput {
   readonly runId: RunId;
   readonly judgeProvider?: Provider;
   readonly judgeConsentGranted: boolean;
+  readonly locale?: "zh" | "en";
   readonly signal?: CancellationToken;
   readonly onSnapshot?: (snapshot: LiveBenchmarkSnapshot) => void;
 }
@@ -150,6 +152,7 @@ export interface RegradeBenchmarkInput {
   readonly runId: RunId;
   readonly judgeProvider?: Provider;
   readonly judgeConsentGranted: boolean;
+  readonly locale?: "zh" | "en";
   readonly signal?: CancellationToken;
   readonly onSnapshot?: (snapshot: LiveBenchmarkSnapshot) => void;
 }
@@ -313,7 +316,9 @@ function buildJudgeProviderMap(
 export function classifyBenchmarkError(
   error: RunError,
   platform: CoreRuntime["platform"],
+  locale: "zh" | "en" = "zh",
 ): BenchmarkErrorDiagnostic {
+  const isEn = locale === "en";
   const statusSuffix =
     error.httpStatus !== undefined ? ` (HTTP ${error.httpStatus})` : "";
 
@@ -321,12 +326,18 @@ export function classifyBenchmarkError(
     return {
       code: error.code,
       ...(error.httpStatus !== undefined ? { httpStatus: error.httpStatus } : {}),
-      headline: "未找到 API Key",
+      headline: isEn ? "API Key Not Found" : "未找到 API Key",
       detail:
         platform === "web"
-          ? "Web 端仅在页面内存中保存 API Key，刷新后需重新填写。"
-          : "本地安全存储中缺少该模型的 API Key。",
-      actionHint: "请前往模型配置页重新填写 API Key 后再启动跑分。",
+          ? isEn
+            ? "Web keeps API keys in active tab memory only; refresh clears them."
+            : "Web 端仅在页面内存中保存 API Key，刷新后需重新填写。"
+          : isEn
+            ? "The API key for this model is missing from local secure storage."
+            : "本地安全存储中缺少该模型的 API Key。",
+      actionHint: isEn
+        ? "Open Models & Providers to re-enter the API key before starting."
+        : "请前往模型配置页重新填写 API Key 后再启动跑分。",
       suggestedRoute: "/providers",
     };
   }
@@ -335,9 +346,13 @@ export function classifyBenchmarkError(
     return {
       code: error.code,
       ...(error.httpStatus !== undefined ? { httpStatus: error.httpStatus } : {}),
-      headline: "未找到 CORS Proxy Token",
-      detail: "当前模型启用了代理令牌，但密钥存储中不存在对应值。",
-      actionHint: "请前往模型配置页重新填写 Proxy Token 或关闭令牌项。",
+      headline: isEn ? "CORS Proxy Token Not Found" : "未找到 CORS Proxy Token",
+      detail: isEn
+        ? "This provider references a proxy token missing from secure storage."
+        : "当前模型启用了代理令牌，但密钥存储中不存在对应值。",
+      actionHint: isEn
+        ? "Open Models & Providers to re-enter the Proxy Token or disable it."
+        : "请前往模型配置页重新填写 Proxy Token 或关闭令牌项。",
       suggestedRoute: "/providers",
     };
   }
@@ -349,10 +364,13 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: `鉴权失败${statusSuffix}`,
+        headline: isEn
+          ? `Authentication Failed${statusSuffix}`
+          : `鉴权失败${statusSuffix}`,
         detail: error.message,
-        actionHint:
-          "请前往模型配置页检查并重新填写 API Key、Proxy Token 或 Organization。",
+        actionHint: isEn
+          ? "Check your API Key, Proxy Token, or Organization in Models & Providers."
+          : "请前往模型配置页检查并重新填写 API Key、Proxy Token 或 Organization。",
         suggestedRoute: "/providers",
       };
     case "rate_limited": {
@@ -365,12 +383,18 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: `触发限流${statusSuffix}`,
+        headline: isEn
+          ? `Rate Limited${statusSuffix}`
+          : `触发限流${statusSuffix}`,
         detail: error.message,
         actionHint:
           waitSec !== null
-            ? `上游要求退避约 ${waitSec} 秒；系统将按退避策略自动重试，若仍失败可稍后从断点续测。`
-            : "上游返回 429 限流，系统将自动指数退避重试；若多次失败建议降低轮次或稍后续测。",
+            ? isEn
+              ? `Upstream requested ~${waitSec}s backoff; retrying automatically or resume later from checkpoint.`
+              : `上游要求退避约 ${waitSec} 秒；系统将按退避策略自动重试，若仍失败可稍后从断点续测。`
+            : isEn
+              ? "Upstream returned 429 rate limit; retrying with exponential backoff."
+              : "上游返回 429 限流，系统将自动指数退避重试；若多次失败建议降低轮次或稍后续测。",
       };
     }
     case "timeout":
@@ -379,10 +403,11 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: "请求超时 (timeout)",
+        headline: isEn ? "Request Timed Out" : "请求超时 (timeout)",
         detail: error.message,
-        actionHint:
-          "请检查网络延迟或在模型配置页增大超时时间，已完成的题目已通过断点保存。",
+        actionHint: isEn
+          ? "Check network latency or increase Request Timeout. Completed cases are saved via checkpoint."
+          : "请检查网络延迟或在模型配置页增大超时时间，已完成的题目已通过断点保存。",
         suggestedRoute: "/providers",
       };
     case "cors_suspected":
@@ -391,11 +416,15 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: "疑似浏览器 CORS / 网络拦截 (cors_suspected)",
-        detail:
-          "浏览器 fetch 抛出不透明网络异常，通常由上游接口未开放 CORS 或网络不可达引起。",
-        actionHint:
-          "请检查网络连接，或前往模型配置页切换为 Web CORS Proxy 模式。",
+        headline: isEn
+          ? "Suspected Browser CORS / Network Block"
+          : "疑似浏览器 CORS / 网络拦截 (cors_suspected)",
+        detail: isEn
+          ? "Browser fetch threw an opaque network error, typically caused by missing upstream CORS headers or offline network."
+          : "浏览器 fetch 抛出不透明网络异常，通常由上游接口未开放 CORS 或网络不可达引起。",
+        actionHint: isEn
+          ? "Check connectivity or switch to Web CORS Proxy mode in Models & Providers."
+          : "请检查网络连接，或前往模型配置页切换为 Web CORS Proxy 模式。",
         suggestedRoute: "/providers",
       };
     case "judge_failed":
@@ -404,17 +433,24 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: `裁判模型判分失败${statusSuffix}`,
+        headline: isEn
+          ? `Judge Grading Failed${statusSuffix}`
+          : `裁判模型判分失败${statusSuffix}`,
         detail: error.message,
-        actionHint:
-          "被测模型输出已安全持久化；修复或更换裁判模型后，点击“仅重新判分 (regrade_only)”即可重判，无需重复调用被测模型。",
+        actionHint: isEn
+          ? "Model outputs are saved safely. Fix or switch the Judge model and tap Regrade Only without re-running the target model."
+          : "被测模型输出已安全持久化；修复或更换裁判模型后，点击“仅重新判分 (regrade_only)”即可重判，无需重复调用被测模型。",
       };
     case "cancelled":
       return {
         code: error.code,
-        headline: "跑分已停止并保存断点",
+        headline: isEn
+          ? "Benchmark Stopped & Checkpointed"
+          : "跑分已停止并保存断点",
         detail: error.message,
-        actionHint: "可在下方断点续测区随时点击“从断点续测”继续未完成题目。",
+        actionHint: isEn
+          ? "Tap Resume in the Checkpoints panel anytime to continue pending units."
+          : "可在下方断点续测区随时点击“从断点续测”继续未完成题目。",
       };
     case "provider_unavailable":
       return {
@@ -422,9 +458,13 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: `上游服务暂不可用${statusSuffix}`,
+        headline: isEn
+          ? `Upstream Unavailable${statusSuffix}`
+          : `上游服务暂不可用${statusSuffix}`,
         detail: error.message,
-        actionHint: "上游返回 5xx 或服务不可达，请稍后使用断点续测重试。",
+        actionHint: isEn
+          ? "Upstream returned 5xx or is unreachable; resume from checkpoint later."
+          : "上游返回 5xx 或服务不可达，请稍后使用断点续测重试。",
       };
     default:
       return {
@@ -432,9 +472,13 @@ export function classifyBenchmarkError(
         ...(error.httpStatus !== undefined
           ? { httpStatus: error.httpStatus }
           : {}),
-        headline: `运行异常 (${error.code}${statusSuffix})`,
+        headline: isEn
+          ? `Benchmark Error (${error.code}${statusSuffix})`
+          : `运行异常 (${error.code}${statusSuffix})`,
         detail: error.message,
-        actionHint: "请查看事件时间线并检查模型配置或网络状态。",
+        actionHint: isEn
+          ? "Inspect the event timeline and verify your model configuration or network."
+          : "请查看事件时间线并检查模型配置或网络状态。",
       };
   }
 }
@@ -646,6 +690,7 @@ async function runCoreAndGrade(params: {
   readonly plan: ReturnType<typeof createRunPlan>;
   readonly judgeProvider: Provider | undefined;
   readonly judgeConsentGranted: boolean;
+  readonly locale?: "zh" | "en";
   readonly signal: CancellationToken | undefined;
   readonly resumeFrom?: {
     readonly previousRun: RunResult;
@@ -661,6 +706,7 @@ async function runCoreAndGrade(params: {
     plan,
     judgeProvider,
     judgeConsentGranted,
+    locale = "zh",
     signal,
     resumeFrom,
     onSnapshot,
@@ -736,7 +782,7 @@ async function runCoreAndGrade(params: {
       await runtime.checkpoints.commitCheckpoint(payload);
       const latestErr = payload.latestAttempt?.error;
       const errDiag = latestErr
-        ? classifyBenchmarkError(latestErr, runtime.platform)
+        ? classifyBenchmarkError(latestErr, runtime.platform, locale)
         : snapshot.latestError;
       if (latestErr) {
         evictSecretsIfAuthFailed(runtime, provider, latestErr);
@@ -848,7 +894,7 @@ async function runCoreAndGrade(params: {
       }
       case "retry_scheduled": {
         const c = caseMap.get(ev.caseId);
-        const diag = classifyBenchmarkError(ev.error, runtime.platform);
+        const diag = classifyBenchmarkError(ev.error, runtime.platform, locale);
         const waitSec = Math.max(1, Math.ceil(ev.delayMs / 1000));
         publish({
           latestError: diag,
@@ -911,7 +957,7 @@ async function runCoreAndGrade(params: {
   let finalRun: RunResult = executedRun;
   let gradingErrors: readonly RunError[] = [];
   let latestError: BenchmarkErrorDiagnostic | null = executedRun.terminalError
-    ? classifyBenchmarkError(executedRun.terminalError, runtime.platform)
+    ? classifyBenchmarkError(executedRun.terminalError, runtime.platform, locale)
     : snapshot.latestError;
 
   // Grade AIQ attempts if suite has AIQ cases and at least one attempt exists
@@ -962,7 +1008,7 @@ async function runCoreAndGrade(params: {
             "grading",
           ),
           ...(err
-            ? { latestError: classifyBenchmarkError(err, runtime.platform) }
+            ? { latestError: classifyBenchmarkError(err, runtime.platform, locale) }
             : {}),
           timeline: pushTimeline(
             "grading_unit",
@@ -975,7 +1021,7 @@ async function runCoreAndGrade(params: {
 
     gradingErrors = graded.errors;
     if (gradingErrors.length > 0 && gradingErrors[0] !== undefined) {
-      latestError = classifyBenchmarkError(gradingErrors[0], runtime.platform);
+      latestError = classifyBenchmarkError(gradingErrors[0], runtime.platform, locale);
     }
 
     const aiqScore = computeAIQScore({
@@ -1084,6 +1130,7 @@ export async function executeBenchmarkRun(
     plan,
     judgeProvider: input.judgeProvider,
     judgeConsentGranted: effectiveJudgeConsent,
+    ...(input.locale !== undefined ? { locale: input.locale } : {}),
     signal: input.signal,
     onSnapshot: input.onSnapshot,
   });
@@ -1136,6 +1183,7 @@ export async function resumeBenchmarkRun(
     plan: previousRun.plan,
     judgeProvider: input.judgeProvider,
     judgeConsentGranted: input.judgeConsentGranted,
+    ...(input.locale !== undefined ? { locale: input.locale } : {}),
     signal: input.signal,
     resumeFrom: {
       previousRun,
@@ -1269,7 +1317,11 @@ export async function regradeBenchmarkRun(
 
   const latestError =
     regraded.errors.length > 0 && regraded.errors[0] !== undefined
-      ? classifyBenchmarkError(regraded.errors[0], runtime.platform)
+      ? classifyBenchmarkError(
+          regraded.errors[0],
+          runtime.platform,
+          input.locale ?? "zh",
+        )
       : null;
 
   const finalPhase: BenchmarkPhase =

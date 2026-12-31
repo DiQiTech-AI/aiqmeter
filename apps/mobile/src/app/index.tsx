@@ -14,8 +14,7 @@ import {
 import { buildReportHref } from "@/state";
 import { useThemeMode } from "./_layout";
 
-const PRIVACY_POLICY_URL =
-  "https://github.com/DiQiTech-AI/aiqmeter/blob/main/docs/PRIVACY_POLICY.md";
+const PRIVACY_POLICY_URL = "https://diqitech.ai/aiqmeter/privacy.html";
 
 interface NavCardSpec {
   readonly href: "/providers" | "/benchmark" | "/reports" | "/compare";

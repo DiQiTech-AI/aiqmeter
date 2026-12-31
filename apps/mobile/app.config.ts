@@ -71,10 +71,8 @@ const config: ExpoConfig = {
   },
   extra: {
     legal: {
-      privacyPolicyUrl:
-        "https://github.com/DiQiTech-AI/aiqmeter/blob/main/docs/PRIVACY_POLICY.md",
-      supportUrl:
-        "https://github.com/DiQiTech-AI/aiqmeter/blob/main/docs/SUPPORT.md",
+      privacyPolicyUrl: "https://diqitech.ai/aiqmeter/privacy.html",
+      supportUrl: "https://diqitech.ai/aiqmeter/support.html",
     },
   },
 };

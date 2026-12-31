@@ -23,9 +23,13 @@ yarn-error.*
 # Test & coverage
 coverage/
 
-# OS
+# OS & signing keys
 .DS_Store
 *.pem
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
 
 # Local env files
 .env*.local

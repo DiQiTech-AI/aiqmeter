@@ -24,21 +24,43 @@ export interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
+export function detectSystemLocale(): AppLocale {
+  try {
+    const intlLocale =
+      typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function"
+        ? Intl.DateTimeFormat().resolvedOptions().locale
+        : undefined;
+    const navLocale =
+      typeof globalThis !== "undefined" &&
+      "navigator" in globalThis &&
+      typeof (globalThis as { navigator?: { language?: unknown } }).navigator
+        ?.language === "string"
+        ? (globalThis as { navigator: { language: string } }).navigator.language
+        : undefined;
+    const raw = (intlLocale ?? navLocale ?? "en").toLowerCase();
+    return raw.startsWith("zh") ? "zh" : "en";
+  } catch {
+    return "en";
+  }
+}
+
 export function I18nProvider({ children }: { readonly children: ReactNode }) {
   const runtime = useCoreRuntime();
-  const [locale, setLocaleState] = useState<AppLocale>("zh");
+  const [locale, setLocaleState] = useState<AppLocale>(() =>
+    detectSystemLocale(),
+  );
 
   useEffect(() => {
     let active = true;
     void runtime.prefs
       .getLocale()
       .then((persisted) => {
-        if (active) {
+        if (active && persisted !== undefined) {
           setLocaleState(persisted);
         }
       })
       .catch(() => {
-        // Keep default locale on storage failure
+        // Keep detected system locale on storage failure
       });
     return () => {
       active = false;

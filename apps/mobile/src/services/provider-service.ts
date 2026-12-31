@@ -123,6 +123,7 @@ export const PROVIDER_CATALOG: Readonly<
       { id: "glm-5.1", label: "GLM-5.1 高阶多模态", labelEn: "GLM-5.1 Multimodal", tag: "高阶", tagEn: "Pro" },
       { id: "glm-5", label: "GLM-5 旗舰通用", labelEn: "GLM-5 General Flagship", tag: "旗舰", tagEn: "Flagship" },
       { id: "glm-4.7", label: "GLM-4.7 高性价比主力", labelEn: "GLM-4.7 Value Workhorse", tag: "高性价比", tagEn: "Value" },
+      { id: "glm-4-plus", label: "GLM-4-Plus 稳定通用别名", labelEn: "GLM-4-Plus Stable Alias", tag: "稳定", tagEn: "Stable" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -142,6 +143,7 @@ export const PROVIDER_CATALOG: Readonly<
       { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro 旗舰 1M 上下文", labelEn: "Kimi K3.1 Pro 1M Context", tag: "最新旗舰", tagEn: "Flagship" },
       { id: "kimi-k3.1-pro-highspeed", label: "Kimi K3.1 Pro 高速版", labelEn: "Kimi K3.1 Pro High-Speed", tag: "高速", tagEn: "Fast" },
       { id: "kimi-k3.2-flash", label: "Kimi K3.2 Flash 轻量多模态", labelEn: "Kimi K3.2 Flash Multimodal", tag: "极速", tagEn: "Fast" },
+      { id: "moonshot-v1-auto", label: "Moonshot v1 Auto 稳定兼容", labelEn: "Moonshot v1 Auto Stable", tag: "稳定", tagEn: "Stable" },
     ],
     requiresCustomBaseUrl: true,
     supportsOrganization: false,
@@ -223,6 +225,7 @@ export const PROVIDER_CATALOG: Readonly<
       { id: "gpt-6.1-terra", label: "GPT-6.1 Terra 视觉高效", labelEn: "GPT-6.1 Terra Vision Efficient", tag: "高效", tagEn: "Efficient" },
       { id: "gpt-6-luna", label: "GPT-6 Luna 轻量高性价比", labelEn: "GPT-6 Luna Fast & Value", tag: "极速", tagEn: "Fast" },
       { id: "gpt-4.1", label: "GPT-4.1 经典兼容", labelEn: "GPT-4.1 Classic Compatible", tag: "经典", tagEn: "Classic" },
+      { id: "gpt-4o", label: "GPT-4o 通用稳定", labelEn: "GPT-4o General Stable", tag: "稳定", tagEn: "Stable" },
       { id: "o4-mini", label: "o4-mini 轻量推理", labelEn: "o4-mini Compact Reasoning", tag: "推理", tagEn: "Reasoning" },
     ],
     requiresCustomBaseUrl: false,
@@ -266,6 +269,7 @@ export const PROVIDER_CATALOG: Readonly<
       { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash 高速多模态", labelEn: "Gemini 3.8 Flash Multimodal", tag: "极速", tagEn: "Fast" },
       { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite 超低成本", labelEn: "Gemini 3.5 Flash Lite Value", tag: "高性价比", tagEn: "Value" },
       { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro 经典兼容", labelEn: "Gemini 2.5 Pro Classic", tag: "经典", tagEn: "Classic" },
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash 稳定高速", labelEn: "Gemini 2.5 Flash Stable Fast", tag: "稳定", tagEn: "Stable" },
     ],
     requiresCustomBaseUrl: false,
     supportsOrganization: false,
@@ -575,7 +579,9 @@ export async function getProviderSecretStatus(
 export async function saveProvider(
   runtime: CoreRuntime,
   input: SaveProviderInput,
+  locale: "zh" | "en" = "zh",
 ): Promise<SaveProviderResult> {
+  const isEn = locale === "en";
   const trimmedName = input.displayName.trim();
   const trimmedModel = input.model.trim();
   const trimmedBaseUrl = input.baseUrl?.trim() ?? "";
@@ -584,21 +590,30 @@ export async function saveProvider(
   const trimmedProxyToken = input.proxyToken?.trim() ?? "";
 
   if (trimmedName.length === 0) {
-    throw new Error("请填写模型配置名称。");
+    throw new Error(isEn ? "Please enter a display name." : "请填写模型配置名称。");
   }
   if (trimmedModel.length === 0) {
-    throw new Error("请填写 Model Name。");
+    throw new Error(isEn ? "Please select or enter a Model ID." : "请填写 Model Name。");
   }
   if (
     input.presetKind === "openai_compatible" &&
     trimmedBaseUrl.length === 0
   ) {
-    throw new Error("OpenAI-Compatible 接口必须填写 Base URL。");
+    throw new Error(
+      isEn
+        ? "Base URL is required for OpenAI-Compatible endpoints."
+        : "OpenAI-Compatible 接口必须填写 Base URL。",
+    );
   }
   if (trimmedBaseUrl.length > 0) {
     const check = validateEndpointUrl(trimmedBaseUrl);
     if (!check.ok) {
-      throw new Error(check.reason ?? "Base URL 格式不合法（须为 HTTPS 或本地回环地址）。");
+      throw new Error(
+        check.reason ??
+          (isEn
+            ? "Invalid Base URL (must be HTTPS or localhost)."
+            : "Base URL 格式不合法（须为 HTTPS 或本地回环地址）。"),
+      );
     }
   }
 
@@ -618,7 +633,7 @@ export async function saveProvider(
     ? await runtime.secrets.hasSecret(secretRef)
     : false;
   if (trimmedApiKey.length === 0 && !existingHasKey) {
-    throw new Error("请填写 API Key。");
+    throw new Error(isEn ? "Please enter an API Key." : "请填写 API Key。");
   }
 
   let connection: ConnectionRoute;
@@ -638,17 +653,25 @@ export async function saveProvider(
     if (!proxyUrlCheck.ok) {
       throw new Error(
         proxyUrlCheck.reason ??
-          "Proxy Base URL 格式不合法（须为 HTTPS 或本地回环地址）。",
+          (isEn
+            ? "Invalid Proxy Base URL (must be HTTPS or localhost)."
+            : "Proxy Base URL 格式不合法（须为 HTTPS 或本地回环地址）。"),
       );
     }
     if (routeId.length === 0) {
-      throw new Error("启用 CORS Proxy 时必须填写 Route ID。");
+      throw new Error(
+        isEn
+          ? "Route ID is required when using CORS Proxy."
+          : "启用 CORS Proxy 时必须填写 Route ID。",
+      );
     }
     const targetCheck = validateEndpointUrl(targetOrigin);
     if (!targetCheck.ok) {
       throw new Error(
         targetCheck.reason ??
-          "Target Origin 格式不合法（须为 HTTPS 或本地回环地址）。",
+          (isEn
+            ? "Invalid Target Origin (must be HTTPS or localhost)."
+            : "Target Origin 格式不合法（须为 HTTPS 或本地回环地址）。"),
       );
     }
     if (
@@ -656,7 +679,9 @@ export async function saveProvider(
       input.proxyTrustAcknowledgedAt.trim().length === 0
     ) {
       throw new Error(
-        "请先勾选确认“我理解并信任该代理将转发上游 API Key”。",
+        isEn
+          ? "Please check the trust acknowledgement box for CORS Proxy."
+          : "请先勾选确认“我理解并信任该代理将转发上游 API Key”。",
       );
     }
 
@@ -769,7 +794,7 @@ export async function saveProvider(
     return {
       schemaVersion: 1,
       theme: current.theme,
-      locale: current.locale,
+      ...(current.locale !== undefined ? { locale: current.locale } : {}),
       providers: updatedList,
       ...(current.defaultJudgeProviderId !== undefined
         ? { defaultJudgeProviderId: current.defaultJudgeProviderId }
@@ -800,7 +825,7 @@ export async function deleteProvider(
     return {
       schemaVersion: 1,
       theme: current.theme,
-      locale: current.locale,
+      ...(current.locale !== undefined ? { locale: current.locale } : {}),
       providers: nextProviders,
       ...(nextJudgeId !== undefined
         ? { defaultJudgeProviderId: nextJudgeId }
@@ -892,96 +917,136 @@ export function formatConnectionModeLabel(
 function buildFailureDiagnosis(
   result: Extract<ConnectivityCheckResult, { readonly ok: false }>,
   platform: CoreRuntime["platform"],
+  locale: "zh" | "en" = "zh",
 ): { readonly headline: string; readonly details: string; readonly troubleshootingHint: string } {
+  const isEn = locale === "en";
   const { error, httpStatus } = result;
   const statusTag = httpStatus !== undefined ? `HTTP ${httpStatus}` : error.code;
 
   if (error.causeCode === "secret_not_found") {
     return {
-      headline: "未找到 API Key",
+      headline: isEn ? "API Key Not Found" : "未找到 API Key",
       details:
         platform === "web"
-          ? "当前页面内存中没有此配置的 API Key（Web 端刷新后会清空内存密钥）。"
-          : "无法从本地安全存储中读取此配置的 API Key。",
-      troubleshootingHint: "请点击“编辑”重新输入 API Key 后保存，再执行连通性测试。",
+          ? isEn
+            ? "No API key in current tab memory (Web keys are cleared on refresh)."
+            : "当前页面内存中没有此配置的 API Key（Web 端刷新后会清空内存密钥）。"
+          : isEn
+            ? "Unable to read the API key from local secure storage."
+            : "无法从本地安全存储中读取此配置的 API Key。",
+      troubleshootingHint: isEn
+        ? "Tap Edit, re-enter your API key, save, and test again."
+        : "请点击“编辑”重新输入 API Key 后保存，再执行连通性测试。",
     };
   }
 
   if (error.causeCode === "proxy_secret_not_found") {
     return {
-      headline: "未找到 Proxy Token",
-      details: "当前代理配置引用了 Proxy Token，但本地密钥存储中不存在该值。",
-      troubleshootingHint: "请点击“编辑”重新填写 Proxy Token，或清空代理令牌选项后保存。",
+      headline: isEn ? "Proxy Token Not Found" : "未找到 Proxy Token",
+      details: isEn
+        ? "This proxy config references a token that is missing from local secure storage."
+        : "当前代理配置引用了 Proxy Token，但本地密钥存储中不存在该值。",
+      troubleshootingHint: isEn
+        ? "Tap Edit to re-enter the Proxy Token or clear the token option."
+        : "请点击“编辑”重新填写 Proxy Token，或清空代理令牌选项后保存。",
     };
   }
 
   if (error.causeCode === "proxy_trust_missing") {
     return {
-      headline: "缺少代理信任确认",
-      details: "启用 Web CORS Proxy 必须先显式确认信任该代理转发上游 API Key。",
-      troubleshootingHint: "请编辑配置并勾选代理信任确认框后重试。",
+      headline: isEn ? "Proxy Trust Acknowledgement Required" : "缺少代理信任确认",
+      details: isEn
+        ? "Using Web CORS Proxy requires explicit trust confirmation."
+        : "启用 Web CORS Proxy 必须先显式确认信任该代理转发上游 API Key。",
+      troubleshootingHint: isEn
+        ? "Edit this provider and check the proxy trust box."
+        : "请编辑配置并勾选代理信任确认框后重试。",
     };
   }
 
   switch (error.code) {
     case "authentication_failed":
       return {
-        headline: `鉴权失败 (${statusTag})`,
+        headline: isEn
+          ? `Authentication Failed (${statusTag})`
+          : `鉴权失败 (${statusTag})`,
         details: error.message,
-        troubleshootingHint:
-          "请检查 API Key（或 Proxy Token / Organization）是否正确、是否已过期或缺少对应模型访问权限。",
+        troubleshootingHint: isEn
+          ? "Check that your API Key (or Proxy Token / Organization) is valid, active, and has access to this model."
+          : "请检查 API Key（或 Proxy Token / Organization）是否正确、是否已过期或缺少对应模型访问权限。",
       };
     case "rate_limited": {
       const retryHint =
         error.retryAfterMs !== undefined
-          ? `建议等待约 ${Math.ceil(error.retryAfterMs / 1000)} 秒后重试。`
-          : "请稍后重试或检查账户额度与限流配额。";
+          ? isEn
+            ? `Wait ~${Math.ceil(error.retryAfterMs / 1000)}s and retry.`
+            : `建议等待约 ${Math.ceil(error.retryAfterMs / 1000)} 秒后重试。`
+          : isEn
+            ? "Retry shortly or check your account quota / rate limits."
+            : "请稍后重试或检查账户额度与限流配额。";
       return {
-        headline: `触发限流 (${statusTag})`,
+        headline: isEn ? `Rate Limited (${statusTag})` : `触发限流 (${statusTag})`,
         details: error.message,
         troubleshootingHint: retryHint,
       };
     }
     case "timeout":
       return {
-        headline: `请求超时 (${Math.round(result.totalLatencyMs)} ms)`,
+        headline: isEn
+          ? `Request Timed Out (${Math.round(result.totalLatencyMs)} ms)`
+          : `请求超时 (${Math.round(result.totalLatencyMs)} ms)`,
         details: error.message,
-        troubleshootingHint:
-          "请检查目标端点网络可达性、代理延迟，或在配置中适当增大请求超时时间。",
+        troubleshootingHint: isEn
+          ? "Check network reachability, proxy latency, or increase Request Timeout."
+          : "请检查目标端点网络可达性、代理延迟，或在配置中适当增大请求超时时间。",
       };
     case "cors_suspected":
       return {
-        headline: "疑似浏览器 CORS / 网络拦截 (cors_suspected)",
-        details:
-          "浏览器 fetch 抛出不透明 TypeError，可能由目标 API 未开放 CORS、DNS/TLS 异常或离线导致。",
-        troubleshootingHint:
-          "请打开浏览器开发者工具 Network 面板确认；若为上游未开放 CORS，请切换至“CORS 代理 (cors_proxy)”并配置受信代理服务。",
+        headline: isEn
+          ? "Suspected Browser CORS / Network Block (cors_suspected)"
+          : "疑似浏览器 CORS / 网络拦截 (cors_suspected)",
+        details: isEn
+          ? "Browser fetch threw an opaque TypeError, typically due to missing CORS headers, DNS/TLS issues, or offline network."
+          : "浏览器 fetch 抛出不透明 TypeError，可能由目标 API 未开放 CORS、DNS/TLS 异常或离线导致。",
+        troubleshootingHint: isEn
+          ? "Inspect browser DevTools Network tab, or switch to CORS Proxy mode with your trusted proxy."
+          : "请打开浏览器开发者工具 Network 面板确认；若为上游未开放 CORS，请切换至“CORS 代理 (cors_proxy)”并配置受信代理服务。",
       };
     case "stream_protocol_error":
       return {
-        headline: "流式协议解析异常",
+        headline: isEn ? "Streaming Protocol Error" : "流式协议解析异常",
         details: error.message,
-        troubleshootingHint:
-          "请确认所选服务商协议类型与接口实际 SSE 格式一致（例如自定义网关应选 OpenAI-Compatible）。",
+        troubleshootingHint: isEn
+          ? "Verify that the provider protocol matches the endpoint's SSE format."
+          : "请确认所选服务商协议类型与接口实际 SSE 格式一致（例如自定义网关应选 OpenAI-Compatible）。",
       };
     case "provider_unavailable":
       return {
-        headline: `服务暂不可用 (${statusTag})`,
+        headline: isEn
+          ? `Provider Unavailable (${statusTag})`
+          : `服务暂不可用 (${statusTag})`,
         details: error.message,
-        troubleshootingHint: "上游服务返回 5xx 或本地运行时不可用，请稍后重试。",
+        troubleshootingHint: isEn
+          ? "Upstream returned 5xx or local runtime is offline. Please retry later."
+          : "上游服务返回 5xx 或本地运行时不可用，请稍后重试。",
       };
     case "cancelled":
       return {
-        headline: "测试已取消",
+        headline: isEn ? "Connectivity Check Cancelled" : "测试已取消",
         details: error.message,
-        troubleshootingHint: "可随时重新点击“一键连通性测试”。",
+        troubleshootingHint: isEn
+          ? "Tap Test Connectivity anytime to retry."
+          : "可随时重新点击“一键连通性测试”。",
       };
     default:
       return {
-        headline: `连通性测试失败 (${statusTag})`,
+        headline: isEn
+          ? `Connectivity Check Failed (${statusTag})`
+          : `连通性测试失败 (${statusTag})`,
         details: error.message,
-        troubleshootingHint:
-          "请核对 Base URL、Model Name 与网络环境后重试。",
+        troubleshootingHint: isEn
+          ? "Verify Base URL, Model ID, and network connectivity, then retry."
+          : "请核对 Base URL、Model Name 与网络环境后重试。",
       };
   }
 }
@@ -990,9 +1055,14 @@ export async function testProviderConnectivity(
   runtime: CoreRuntime,
   providerId: ProviderId,
   signal?: CancellationToken,
+  locale: "zh" | "en" = "zh",
 ): Promise<ConnectivityDiagnostics> {
+  const isEn = locale === "en";
   const provider = await getProviderById(runtime, providerId);
   if (!provider) {
+    const missingMsg = isEn
+      ? "Provider configuration not found; it may have been deleted."
+      : "未找到对应的模型配置，可能已被删除。";
     const fallbackError: ConnectivityCheckResult = {
       ok: false,
       connectionMode: "direct",
@@ -1000,7 +1070,7 @@ export async function testProviderConnectivity(
       error: {
         code: "invalid_provider_response",
         phase: "connectivity",
-        message: "未找到对应的模型配置，可能已被删除。",
+        message: missingMsg,
         retryable: false,
         causeCode: "provider_not_found",
       },
@@ -1010,8 +1080,8 @@ export async function testProviderConnectivity(
       connectionMode: "direct",
       totalLatencyMs: 0,
       errorCode: "invalid_provider_response",
-      headline: "配置不存在",
-      details: "未找到对应的模型配置，可能已被删除。",
+      headline: isEn ? "Provider Not Found" : "配置不存在",
+      details: missingMsg,
       rawResult: fallbackError,
     };
   }
@@ -1028,11 +1098,15 @@ export async function testProviderConnectivity(
     const ttftPart =
       rawResult.timeToFirstTokenMs !== undefined
         ? `TTFT ${Math.round(rawResult.timeToFirstTokenMs)} ms`
-        : "TTFT 不可用（非增量流）";
-    const totalPart = `总耗时 ${Math.round(rawResult.totalLatencyMs)} ms`;
+        : isEn
+          ? "TTFT N/A (non-incremental stream)"
+          : "TTFT 不可用（非增量流）";
+    const totalPart = isEn
+      ? `Total ${Math.round(rawResult.totalLatencyMs)} ms`
+      : `总耗时 ${Math.round(rawResult.totalLatencyMs)} ms`;
     const statusPart =
       rawResult.httpStatus !== undefined ? `HTTP ${rawResult.httpStatus}` : "OK";
-    const tokenPart = formatTokenSourceLabel(rawResult.tokenCountSource);
+    const tokenPart = formatTokenSourceLabel(rawResult.tokenCountSource, locale);
 
     return {
       ok: true,
@@ -1046,8 +1120,8 @@ export async function testProviderConnectivity(
       totalLatencyMs: rawResult.totalLatencyMs,
       tokenCountSource: rawResult.tokenCountSource,
       streamingSupported: rawResult.streamingSupported,
-      headline: `连接成功 (${statusPart})`,
-      details: `${formatConnectionModeLabel(rawResult.connectionMode)} · ${ttftPart} · ${totalPart} · Token 来源：${tokenPart}`,
+      headline: isEn ? `Connected (${statusPart})` : `连接成功 (${statusPart})`,
+      details: `${formatConnectionModeLabel(rawResult.connectionMode, locale)} · ${ttftPart} · ${totalPart} · ${isEn ? "Tokens" : "Token 来源"}: ${tokenPart}`,
       rawResult,
     };
   }
@@ -1060,7 +1134,7 @@ export async function testProviderConnectivity(
     runtime.secrets.evictMemoryCache(provider.secretRef);
   }
 
-  const diagnosis = buildFailureDiagnosis(rawResult, runtime.platform);
+  const diagnosis = buildFailureDiagnosis(rawResult, runtime.platform, locale);
   return {
     ok: false,
     connectionMode: rawResult.connectionMode,
