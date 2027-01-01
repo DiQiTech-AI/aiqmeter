@@ -9,6 +9,7 @@
 
 [English](README.md) | **简体中文**
 
+[![在线 Web 版](https://img.shields.io/badge/Web%20版-aiqmeter.diqitech.ai-10b981?style=flat-square)](https://aiqmeter.diqitech.ai/)
 [![产品官网](https://img.shields.io/badge/产品官网-diqitech.ai%2Faiqmeter-38bdf8?style=flat-square)](https://diqitech.ai/aiqmeter/)
 [![版本发布](https://img.shields.io/badge/Release-v1.0.0%20(Android%20APK)-34d399?style=flat-square)](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 [![支持平台](https://img.shields.io/badge/支持平台-iOS%20%7C%20Android%20%7C%20Web-818cf8?style=flat-square)](#快速开始)
@@ -24,6 +25,7 @@
 
 - **应用名称**：`AIQMeter`
 - **移动端包名（Bundle ID / Application ID）**：`ai.diqitech.aiqmeter`
+- **在线 Web 版**：https://aiqmeter.diqitech.ai
 - **产品介绍页**：https://diqitech.ai/aiqmeter/
 - **Android 安装包下载**：[Release v1.0.0](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 

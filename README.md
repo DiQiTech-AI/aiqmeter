@@ -9,6 +9,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+[![Web App](https://img.shields.io/badge/Web%20App-aiqmeter.diqitech.ai-10b981?style=flat-square)](https://aiqmeter.diqitech.ai/)
 [![Product Page](https://img.shields.io/badge/Website-diqitech.ai%2Faiqmeter-38bdf8?style=flat-square)](https://diqitech.ai/aiqmeter/)
 [![Release](https://img.shields.io/badge/Release-v1.0.0%20(Android%20APK)-34d399?style=flat-square)](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 [![Platform](https://img.shields.io/badge/Platforms-iOS%20%7C%20Android%20%7C%20Web-818cf8?style=flat-square)](#quick-start)
@@ -24,6 +25,7 @@ Built with **strict TypeScript**, **Expo SDK 58 + Expo Router**, **Tamagui v3**,
 
 - **App Name**: `AIQMeter`
 - **Mobile Bundle ID / Application ID**: `ai.diqitech.aiqmeter`
+- **Web App**: https://aiqmeter.diqitech.ai
 - **Product Showcase**: https://diqitech.ai/aiqmeter/
 - **Android APK Download**: [Release v1.0.0](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 

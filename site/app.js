@@ -16,6 +16,7 @@
       "hero.title": "Measure AI speed and intelligence with objective rigor.",
       "hero.subtitle":
         "Cross-platform AI performance and IQ benchmarking across iOS, Android, and Web. Measure real streaming TTFT, visible-token throughput, and P95 latency alongside a transparent 5-dimension AIQ rubric — with local-only key isolation, built-in Demo Mode, and fair ADR-002 multi-model comparison.",
+      "hero.ctaWebApp": "Launch Web App",
       "hero.ctaGithub": "View on GitHub",
       "hero.ctaQuickstart": "Quick Start",
       "hero.ctaArch": "Architecture Spec",
@@ -80,6 +81,7 @@
         "Cross-platform AI performance & 5-dimension IQ benchmark instrument for iOS, Android, and Web.",
       "footer.copyright": "© 2026 DiQi Tech. Built with @aiqmeter/core.",
       "footer.colProject": "Project",
+      "footer.webApp": "Web App (aiqmeter.diqitech.ai)",
       "footer.github": "GitHub Repository",
       "footer.release": "Release v1.0.0 (Android APK)",
       "footer.privacy": "Privacy Policy",
@@ -103,6 +105,7 @@
       "hero.title": "客观量化大模型速度与智商的综合跑分仪。",
       "hero.subtitle":
         "一套代码覆盖 iOS、Android 与 Web 的跨平台 AI 模型性能与智商评测仪。通过真实流式测速精准采集 TTFT、可见输出吞吐与 P95 延迟，结合公开透明的 5 维 AIQ 题库与双轨判分机制——纯本地密钥隔离、内置零门槛示例报告，支持 ADR-002 同口径多模型横向对比。",
+      "hero.ctaWebApp": "打开 Web 版",
       "hero.ctaGithub": "前往 GitHub",
       "hero.ctaQuickstart": "快速上手",
       "hero.ctaArch": "架构设计文档",
@@ -167,6 +170,7 @@
         "面向 iOS、Android 与 Web 的跨平台 AI 模型性能与 5 维智商综合评测仪。",
       "footer.copyright": "© 2026 DiQi Tech. 基于 @aiqmeter/core 构建。",
       "footer.colProject": "项目",
+      "footer.webApp": "在线 Web 版 (aiqmeter.diqitech.ai)",
       "footer.github": "GitHub 仓库",
       "footer.release": "v1.0.0 发布与 Android APK",
       "footer.privacy": "隐私政策",
