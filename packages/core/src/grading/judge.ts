@@ -146,6 +146,122 @@ interface ParsedJudgePayload {
   readonly rationale: string;
 }
 
+function stripInlineThinkBlocks(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Extracts the Judge JSON object robustly even when local/thinking models emit
+ * `<think>...</think>` tags or prose containing bracketed ranges like `[0, 5]`
+ * before the final JSON object.
+ */
+function extractJudgeJsonObject(
+  rawJudgeText: string,
+):
+  | { readonly ok: true; readonly value: Record<string, unknown> }
+  | { readonly ok: false; readonly reason: string } {
+  const cleaned = stripInlineThinkBlocks(rawJudgeText);
+  if (cleaned.length === 0) {
+    return { ok: false, reason: "Judge response did not contain valid JSON." };
+  }
+
+  // 1. Direct JSON parse when the entire response is JSON
+  try {
+    const direct: unknown = JSON.parse(cleaned);
+    if (isPlainObject(direct)) {
+      return { ok: true, value: direct };
+    }
+    return { ok: false, reason: "Judge JSON root must be an object." };
+  } catch {
+    // Continue to fenced-block and balanced-object scanning
+  }
+
+  const objectCandidates: Record<string, unknown>[] = [];
+
+  // 2. Scan fenced code blocks for JSON objects
+  const fenceRegex = /```(?:json)?\s*([\s\S]*?)```/gi;
+  for (const match of cleaned.matchAll(fenceRegex)) {
+    const candidate = match[1]?.trim();
+    if (!candidate) continue;
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (isPlainObject(parsed)) {
+        objectCandidates.push(parsed);
+      }
+    } catch {
+      // Ignore invalid fenced block
+    }
+  }
+
+  // 3. Scan balanced top-level `{ ... }` blocks (skipping prose `[0, 5]` arrays)
+  for (let start = 0; start < cleaned.length; start += 1) {
+    if (cleaned[start] !== "{") continue;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let end = start; end < cleaned.length; end += 1) {
+      const ch = cleaned[end]!;
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === "\\") {
+          escaped = true;
+        } else if (ch === '"') {
+          inString = false;
+        }
+        continue;
+      }
+
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          const slice = cleaned.slice(start, end + 1);
+          try {
+            const parsed: unknown = JSON.parse(slice);
+            if (isPlainObject(parsed)) {
+              objectCandidates.push(parsed);
+              start = end;
+            }
+          } catch {
+            // Try next opening brace
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  if (objectCandidates.length > 0) {
+    // Prefer the last object containing a `criteria` key (final rubric verdict)
+    for (let i = objectCandidates.length - 1; i >= 0; i -= 1) {
+      const obj = objectCandidates[i]!;
+      if ("criteria" in obj) {
+        return { ok: true, value: obj };
+      }
+    }
+    return { ok: true, value: objectCandidates[objectCandidates.length - 1]! };
+  }
+
+  const fallback = extractJsonValue(cleaned);
+  if (fallback.ok) {
+    if (isPlainObject(fallback.value)) {
+      return { ok: true, value: fallback.value };
+    }
+    return { ok: false, reason: "Judge JSON root must be an object." };
+  }
+
+  return { ok: false, reason: "Judge response did not contain valid JSON." };
+}
+
 /**
  * Parses and validates the Judge model's JSON response against the rubric.
  */
@@ -155,17 +271,12 @@ export function parseJudgeResponse(
 ):
   | { readonly ok: true; readonly payload: ParsedJudgePayload }
   | { readonly ok: false; readonly reason: string } {
-  const extracted = extractJsonValue(rawJudgeText);
+  const extracted = extractJudgeJsonObject(rawJudgeText);
   if (!extracted.ok) {
-    return { ok: false, reason: "Judge response did not contain valid JSON." };
+    return { ok: false, reason: extracted.reason };
   }
 
-  const root = extracted.value;
-  if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    return { ok: false, reason: "Judge JSON root must be an object." };
-  }
-
-  const record = root as Record<string, unknown>;
+  const record = extracted.value;
   const rawCriteria = record["criteria"];
   const rawRationale = record["rationale"];
 
@@ -340,7 +451,7 @@ export async function evaluateWithJudge(
   const messages = buildJudgePrompt(input.caseDef, input.candidateOutputText);
   const judgeGeneration: GenerationParameters = {
     temperature: 0,
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
     responseFormat: "json_object",
   };
 

@@ -505,6 +505,31 @@ describe("grading: LLM-as-a-Judge", () => {
       expect(badJsonRes.error.phase).toBe("judge");
     }
 
+    // Reasoning judge prose with bracketed ranges like [0, 5] or <think> tags before JSON object
+    const proseWrappedTransport: HttpTransport = {
+      async stream(): Promise<HttpStreamResponse> {
+        return {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+          body: makeOpenAIStream([
+            '<think>Scoring range is [0, 5] for each criterion.</think>\n',
+            'Evaluation on scale [0, 5]:\n{"criteria":[{"criterionId":"accuracy","score":5,"evidence":["Exact"]},{"criterionId":"clarity","score":4,"evidence":["Clear"]}],"rationale":"Strong response."}',
+          ]),
+        };
+      },
+    };
+    const proseWrappedRes = await evaluateWithJudge({
+      caseDef: SAMPLE_JUDGED_CASE,
+      candidateOutputText: "Some response",
+      judgeProvider: JUDGE_PROVIDER,
+      judgeConsentGranted: true,
+      deps: { transport: proseWrappedTransport, secretStore },
+    });
+    expect(proseWrappedRes.ok).toBe(true);
+    if (proseWrappedRes.ok && proseWrappedRes.evidence.mode === "llm_judge") {
+      expect(proseWrappedRes.evidence.pointsAwarded).toBe(9);
+    }
+
     const httpFailTransport: HttpTransport = {
       async stream(): Promise<HttpStreamResponse> {
         return {
