@@ -46,6 +46,9 @@ export interface ModelOptionMeta {
   readonly tagEn?: string;
 }
 
+export const DEFAULT_PUBLIC_CORS_PROXY_URL =
+  "https://aiqmeter-proxy.diqitech.ai";
+
 export interface ProviderCatalogEntry {
   readonly id: ProviderCatalogId;
   readonly protocolKind: ConfigurableProviderKind;
@@ -55,6 +58,8 @@ export interface ProviderCatalogEntry {
   readonly shortLabel: string;
   readonly shortLabelEn: string;
   readonly defaultBaseUrl: string;
+  readonly defaultProxyRouteId?: string;
+  readonly webRequiresCorsProxy?: boolean;
   readonly apiKeyPlaceholder: string;
   readonly apiKeyPlaceholderEn: string;
   readonly models: readonly ModelOptionMeta[];
@@ -75,6 +80,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "DeepSeek",
     shortLabelEn: "DeepSeek",
     defaultBaseUrl: "https://api.deepseek.com",
+    defaultProxyRouteId: "deepseek-chat",
     apiKeyPlaceholder: "sk-...",
     apiKeyPlaceholderEn: "sk-...",
     models: [
@@ -95,6 +101,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "通义千问",
     shortLabelEn: "Qwen",
     defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    defaultProxyRouteId: "aliyun-qwen",
     apiKeyPlaceholder: "sk-...",
     apiKeyPlaceholderEn: "sk-...",
     models: [
@@ -116,6 +123,8 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "智谱 GLM",
     shortLabelEn: "Zhipu GLM",
     defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4",
+    defaultProxyRouteId: "zhipu-glm",
+    webRequiresCorsProxy: true,
     apiKeyPlaceholder: "输入智谱 API Key",
     apiKeyPlaceholderEn: "Enter Zhipu API Key",
     models: [
@@ -137,6 +146,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "Kimi",
     shortLabelEn: "Kimi",
     defaultBaseUrl: "https://api.moonshot.cn/v1",
+    defaultProxyRouteId: "moonshot-kimi",
     apiKeyPlaceholder: "sk-...",
     apiKeyPlaceholderEn: "sk-...",
     models: [
@@ -157,6 +167,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "豆包",
     shortLabelEn: "Doubao",
     defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3",
+    defaultProxyRouteId: "volcengine-doubao",
     apiKeyPlaceholder: "输入火山方舟 API Key",
     apiKeyPlaceholderEn: "Enter Volcengine Ark API Key",
     models: [
@@ -176,6 +187,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "MiniMax",
     shortLabelEn: "MiniMax",
     defaultBaseUrl: "https://api.minimax.chat/v1",
+    defaultProxyRouteId: "minimax",
     apiKeyPlaceholder: "输入 MiniMax API Key",
     apiKeyPlaceholderEn: "Enter MiniMax API Key",
     models: [
@@ -196,6 +208,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "SiliconFlow",
     shortLabelEn: "SiliconFlow",
     defaultBaseUrl: "https://api.siliconflow.cn/v1",
+    defaultProxyRouteId: "siliconflow",
     apiKeyPlaceholder: "sk-...",
     apiKeyPlaceholderEn: "sk-...",
     models: [
@@ -217,6 +230,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "OpenAI",
     shortLabelEn: "OpenAI",
     defaultBaseUrl: "https://api.openai.com",
+    defaultProxyRouteId: "openai-chat",
     apiKeyPlaceholder: "sk-...",
     apiKeyPlaceholderEn: "sk-...",
     models: [
@@ -240,6 +254,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "Claude",
     shortLabelEn: "Claude",
     defaultBaseUrl: "https://api.anthropic.com",
+    defaultProxyRouteId: "anthropic-messages",
     apiKeyPlaceholder: "sk-ant-...",
     apiKeyPlaceholderEn: "sk-ant-...",
     models: [
@@ -261,6 +276,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "Gemini",
     shortLabelEn: "Gemini",
     defaultBaseUrl: "https://generativelanguage.googleapis.com",
+    defaultProxyRouteId: "google-gemini",
     apiKeyPlaceholder: "AIza...",
     apiKeyPlaceholderEn: "AIza...",
     models: [
@@ -283,6 +299,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "Grok",
     shortLabelEn: "Grok",
     defaultBaseUrl: "https://api.x.ai/v1",
+    defaultProxyRouteId: "xai-grok",
     apiKeyPlaceholder: "xai-...",
     apiKeyPlaceholderEn: "xai-...",
     models: [
@@ -303,6 +320,7 @@ export const PROVIDER_CATALOG: Readonly<
     shortLabel: "OpenRouter",
     shortLabelEn: "OpenRouter",
     defaultBaseUrl: "https://openrouter.ai/api/v1",
+    defaultProxyRouteId: "openrouter",
     apiKeyPlaceholder: "sk-or-...",
     apiKeyPlaceholderEn: "sk-or-...",
     models: [

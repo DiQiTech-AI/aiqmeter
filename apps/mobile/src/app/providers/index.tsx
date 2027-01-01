@@ -4,6 +4,7 @@ import { Button, Input, ScrollView, Text, XStack, YStack, useMedia } from "tamag
 import type { IsoDateTime, Provider, ProviderId } from "@aiqmeter/core";
 import { useI18n, type AppLocale } from "@/i18n";
 import {
+  DEFAULT_PUBLIC_CORS_PROXY_URL,
   deleteProvider,
   formatConnectionModeLabel,
   formatTokenSourceLabel,
@@ -68,6 +69,7 @@ function createInitialFormState(
 ): ProviderFormState {
   const entry = PROVIDER_CATALOG[catalogId];
   const firstModel = entry.models[0]?.id ?? "";
+  const autoUseProxy = Platform.OS === "web" && entry.webRequiresCorsProxy === true;
   return {
     catalogId,
     displayName: `${entry.shortLabel} (${firstModel || "default"})`,
@@ -76,9 +78,9 @@ function createInitialFormState(
     organization: "",
     requestTimeoutMs: String(getDefaultTimeoutMsForCatalog(catalogId)),
     apiKey: "",
-    connectionMode: "direct",
-    proxyBaseUrl: defaultProxy?.proxyBaseUrl ?? "",
-    proxyRouteId: defaultProxy?.routeId ?? "",
+    connectionMode: autoUseProxy ? "cors_proxy" : "direct",
+    proxyBaseUrl: defaultProxy?.proxyBaseUrl || DEFAULT_PUBLIC_CORS_PROXY_URL,
+    proxyRouteId: entry.defaultProxyRouteId ?? defaultProxy?.routeId ?? "",
     proxyTargetOrigin: entry.defaultBaseUrl,
     proxyToken: "",
     clearProxyToken: false,
@@ -222,6 +224,12 @@ export default function ProvidersScreen() {
         prev.editingId === undefined &&
         (prev.requestTimeoutMs.trim().length === 0 ||
           prev.requestTimeoutMs.trim() === prevDefaultTimeout);
+      const nextConnectionMode =
+        prev.editingId === undefined
+          ? isWeb && entry.webRequiresCorsProxy === true
+            ? "cors_proxy"
+            : "direct"
+          : prev.connectionMode;
       return {
         ...prev,
         catalogId,
@@ -231,7 +239,17 @@ export default function ProvidersScreen() {
             : `${entry.shortLabel} (${firstModel || "default"})`,
         model: firstModel,
         baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
+        connectionMode: nextConnectionMode,
+        proxyBaseUrl:
+          prev.proxyBaseUrl.trim().length > 0
+            ? prev.proxyBaseUrl
+            : DEFAULT_PUBLIC_CORS_PROXY_URL,
+        proxyRouteId:
+          prev.editingId === undefined
+            ? (entry.defaultProxyRouteId ?? "")
+            : prev.proxyRouteId,
         proxyTargetOrigin: entry.defaultBaseUrl,
+        ...(prev.editingId === undefined ? { proxyTrustAcknowledged: false } : {}),
         ...(shouldUpdateTimeout ? { requestTimeoutMs: nextDefaultTimeout } : {}),
       };
     });
@@ -862,6 +880,66 @@ export default function ProvidersScreen() {
               />
             </YStack>
 
+            {/* Inline Official CORS Proxy Notice when auto-enabled on Web */}
+            {isWeb && form.connectionMode === "cors_proxy" && !showAdvanced ? (
+              <YStack
+                padding={12}
+                borderRadius={10}
+                borderWidth={1}
+                borderColor={form.proxyTrustAcknowledged ? "#10B981" : "#F59E0B"}
+                backgroundColor="background"
+                gap={8}
+              >
+                <Text fontSize={12} fontWeight="600" color="color">
+                  {tr(
+                    `已自动启用 Web CORS 代理：${form.proxyBaseUrl || DEFAULT_PUBLIC_CORS_PROXY_URL}（路由：${form.proxyRouteId || "-"}）`,
+                    `Web CORS Proxy enabled: ${form.proxyBaseUrl || DEFAULT_PUBLIC_CORS_PROXY_URL} (route: ${form.proxyRouteId || "-"})`,
+                  )}
+                </Text>
+                <Text fontSize={11} color="color" opacity={0.75}>
+                  {tr(
+                    "该厂商接口在浏览器端存在 CORS 限制，请求将通过 AIQMeter 官方 Cloudflare Worker 无状态转发（不记录或存储 Key）。如需更改代理地址，请展开下方“高级配置”。",
+                    "This provider restricts direct browser CORS requests. Requests are forwarded statelessly through the AIQMeter Cloudflare Worker (no key logging or storage). Expand Advanced below to customize.",
+                  )}
+                </Text>
+                <Button
+                  paddingHorizontal={10}
+                  paddingVertical={8}
+                  height="auto"
+                  justifyContent="flex-start"
+                  backgroundColor="backgroundHover"
+                  borderWidth={1}
+                  borderColor={
+                    form.proxyTrustAcknowledged ? "#10B981" : "#F59E0B"
+                  }
+                  onPress={() =>
+                    setForm((prev) => {
+                      const next = !prev.proxyTrustAcknowledged;
+                      return {
+                        ...prev,
+                        proxyTrustAcknowledged: next,
+                        ...(next
+                          ? {
+                              proxyTrustAcknowledgedAt:
+                                prev.proxyTrustAcknowledgedAt ??
+                                runtime.clock.nowIso(),
+                            }
+                          : {}),
+                      };
+                    })
+                  }
+                >
+                  <Text fontSize={12} fontWeight="600" color="color">
+                    {form.proxyTrustAcknowledged ? "☑ " : "☐ "}
+                    {tr(
+                      "我理解并信任该代理仅用于转发上游请求",
+                      "I understand and trust this proxy to forward upstream requests",
+                    )}
+                  </Text>
+                </Button>
+              </YStack>
+            ) : null}
+
             {/* Collapsible Advanced Settings */}
             <XStack
               paddingHorizontal={12}
@@ -1020,6 +1098,14 @@ export default function ProvidersScreen() {
                       setForm((prev) => ({
                         ...prev,
                         connectionMode: "cors_proxy",
+                        proxyBaseUrl:
+                          prev.proxyBaseUrl.trim().length > 0
+                            ? prev.proxyBaseUrl
+                            : DEFAULT_PUBLIC_CORS_PROXY_URL,
+                        proxyRouteId:
+                          prev.proxyRouteId.trim().length > 0
+                            ? prev.proxyRouteId
+                            : (activePreset.defaultProxyRouteId ?? ""),
                       }))
                     }
                   >
@@ -1056,7 +1142,7 @@ export default function ProvidersScreen() {
                       onChangeText={(text) =>
                         setForm((prev) => ({ ...prev, proxyBaseUrl: text }))
                       }
-                      placeholder="https://proxy.example.com"
+                      placeholder={DEFAULT_PUBLIC_CORS_PROXY_URL}
                       placeholderTextColor="placeholderColor"
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -1076,7 +1162,7 @@ export default function ProvidersScreen() {
                         onChangeText={(text) =>
                           setForm((prev) => ({ ...prev, proxyRouteId: text }))
                         }
-                        placeholder="openai-default"
+                        placeholder={activePreset.defaultProxyRouteId ?? "openai-chat"}
                         placeholderTextColor="placeholderColor"
                         autoCapitalize="none"
                         autoCorrect={false}

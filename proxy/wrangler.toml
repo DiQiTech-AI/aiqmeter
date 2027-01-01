@@ -1,0 +1,24 @@
+# AIQMeter Web CORS Proxy v1 (Cloudflare Workers)
+# Public config only — NEVER put PROXY_TOKEN or API keys in this file.
+
+name = "aiqmeter-cors-proxy"
+main = "src/worker.ts"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+routes = [
+  { pattern = "aiqmeter-proxy.diqitech.ai", custom_domain = true }
+]
+
+[vars]
+# Exact browser origin allowlist (no "*" wildcard).
+ALLOWED_ORIGINS = "https://aiqmeter.diqitech.ai"
+
+# Keep "false" in production.
+ALLOW_LOOPBACK_DEV = "false"
+
+# Maximum JSON request payload size in bytes (256 KiB).
+MAX_BODY_BYTES = "262144"
+
+# Upstream header timeout in milliseconds (120 seconds for reasoning models).
+UPSTREAM_TIMEOUT_MS = "120000"
