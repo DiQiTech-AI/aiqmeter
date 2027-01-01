@@ -23,7 +23,7 @@
 项目基于 **TypeScript 严格模式 + Expo SDK 58 + Expo Router + Tamagui v3 + react-native-svg** 构建；核心评测引擎以纯 TypeScript 独立解耦于 `packages/core`（`@aiqmeter/core`），零 UI 与平台依赖。
 
 - **应用名称**：`AIQMeter`
-- **移动端包名（Bundle ID / Application ID）**：`com.aiqmeter.app`
+- **移动端包名（Bundle ID / Application ID）**：`ai.diqitech.aiqmeter`
 - **产品介绍页**：https://diqitech.ai/aiqmeter/
 - **Android 安装包下载**：[Release v1.0.0](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 

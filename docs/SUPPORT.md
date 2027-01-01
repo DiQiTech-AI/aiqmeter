@@ -1,6 +1,6 @@
 # AIQMeter Support / 技术支持
 
-**App Name**: AIQMeter (`com.aiqmeter.app`)  
+**App Name**: AIQMeter (`ai.diqitech.aiqmeter`)  
 **Repository**: https://github.com/DiQiTech-AI/aiqmeter  
 **Support Email**: bladebai@gmail.com  
 

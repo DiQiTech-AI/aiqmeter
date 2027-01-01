@@ -1,7 +1,7 @@
 # AIQMeter Privacy Policy / 隐私政策
 
 **Effective Date / 生效日期**: 2026-12-29  
-**Application / 应用名称**: AIQMeter (`com.aiqmeter.app`)  
+**Application / 应用名称**: AIQMeter (`ai.diqitech.aiqmeter`)  
 **Developer / 开发者**: DiQiTech AI  
 **Contact / 联系方式**: bladebai@gmail.com  
 

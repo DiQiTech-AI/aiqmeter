@@ -1,6 +1,6 @@
 # AIQMeter App Store & Google Play 发布提审清单（个人开发者双端版）
 
-本清单汇总了 `AIQMeter`（`com.aiqmeter.app`）在 **Apple 个人开发者号 + Google Play 个人开发者号** 下同步推进上架的标准流程、商店表单、签名命令与审核说明。
+本清单汇总了 `AIQMeter`（`ai.diqitech.aiqmeter`）在 **Apple 个人开发者号 + Google Play 个人开发者号** 下同步推进上架的标准流程、商店表单、签名命令与审核说明。
 
 ---
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | App Name | `AIQMeter` |
 | Subtitle / Short Description | `AI Model Speed & IQ Benchmark` / `AI 模型速度与智商综合跑分仪` |
-| Bundle ID / Application ID | `com.aiqmeter.app`（若商店已被占用，请在 `apps/mobile/app.config.ts` 改为 `ai.diqitech.aiqmeter`） |
+| Bundle ID / Application ID | `ai.diqitech.aiqmeter` |
 | Primary Category | Developer Tools / Utilities（开发者工具 / 实用工具） |
 | Privacy Policy URL | `https://diqitech.ai/aiqmeter/privacy.html` |
 | Support URL | `https://diqitech.ai/aiqmeter/support.html` |

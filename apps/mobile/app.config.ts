@@ -14,7 +14,7 @@ const config: ExpoConfig = {
     favicon: "./assets/images/favicon.png",
   },
   ios: {
-    bundleIdentifier: "com.aiqmeter.app",
+    bundleIdentifier: "ai.diqitech.aiqmeter",
     buildNumber: "1",
     supportsTablet: false,
     infoPlist: {
@@ -37,7 +37,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: "com.aiqmeter.app",
+    package: "ai.diqitech.aiqmeter",
     versionCode: 1,
     adaptiveIcon: {
       backgroundColor: "#0B1020",
@@ -57,6 +57,7 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     "expo-sqlite",
+    "./plugins/withAndroidReleaseSigning",
     [
       "expo-splash-screen",
       {

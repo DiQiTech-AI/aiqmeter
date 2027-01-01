@@ -23,7 +23,7 @@
 Built with **strict TypeScript**, **Expo SDK 58 + Expo Router**, **Tamagui v3**, and **react-native-svg**, its core benchmarking engine lives in a zero-platform-dependency pure TypeScript package (`packages/core` / `@aiqmeter/core`) completely decoupled from the UI.
 
 - **App Name**: `AIQMeter`
-- **Mobile Bundle ID / Application ID**: `com.aiqmeter.app`
+- **Mobile Bundle ID / Application ID**: `ai.diqitech.aiqmeter`
 - **Product Showcase**: https://diqitech.ai/aiqmeter/
 - **Android APK Download**: [Release v1.0.0](https://github.com/DiQiTech-AI/aiqmeter/releases/tag/v1.0.0)
 
