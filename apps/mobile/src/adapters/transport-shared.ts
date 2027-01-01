@@ -63,6 +63,7 @@ export function extractSafeResponseHeaders(
 export interface LinkedAbortHandle {
   readonly controller: AbortController;
   readonly getAbortReason: () => "cancelled" | "timeout" | null;
+  readonly resetTimeout: () => void;
   readonly cleanup: () => void;
 }
 
@@ -73,6 +74,7 @@ export function createLinkedAbortHandle(
   const controller = new AbortController();
   let abortReason: "cancelled" | "timeout" | null = null;
   let cleaned = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const unsubscribe = signal?.onCancel(() => {
     if (abortReason === null) {
@@ -87,22 +89,36 @@ export function createLinkedAbortHandle(
   }
 
   const effectiveTimeoutMs =
-    Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 30000;
+    Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 60000;
 
-  const timer = setTimeout(() => {
-    if (abortReason === null) {
-      abortReason = "timeout";
-      controller.abort();
+  const resetTimeout = () => {
+    if (cleaned || abortReason !== null) {
+      return;
     }
-  }, effectiveTimeoutMs);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+      if (abortReason === null) {
+        abortReason = "timeout";
+        controller.abort();
+      }
+    }, effectiveTimeoutMs);
+  };
+
+  resetTimeout();
 
   return {
     controller,
     getAbortReason: () => abortReason,
+    resetTimeout,
     cleanup: () => {
       if (cleaned) return;
       cleaned = true;
-      clearTimeout(timer);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
       unsubscribe?.();
     },
   };
@@ -159,6 +175,7 @@ export function readableStreamToAsyncIterable(
   stream: ReadableStream<Uint8Array>,
   onFinally: () => void,
   onError: (err: unknown) => TransportError,
+  onActivity?: () => void,
 ): AsyncIterable<Uint8Array> {
   return {
     async *[Symbol.asyncIterator](): AsyncIterator<Uint8Array> {
@@ -170,6 +187,7 @@ export function readableStreamToAsyncIterable(
             break;
           }
           if (value !== undefined && value.byteLength > 0) {
+            onActivity?.();
             yield value;
           }
         }

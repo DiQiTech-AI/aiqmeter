@@ -653,7 +653,7 @@ export class PerformanceBenchmarkRunner {
 
     const startedAt = this.clock.nowIso();
     const startMonotonicMs = this.clock.nowMonotonicMs();
-    const timeoutMs = Math.min(unit.caseDef.timeoutMs, provider.requestTimeoutMs);
+    const timeoutMs = Math.max(unit.caseDef.timeoutMs, provider.requestTimeoutMs);
 
     let rawTextBuffer = "";
     let receivedBytes = 0;

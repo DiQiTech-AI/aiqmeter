@@ -670,4 +670,53 @@ describe("PerformanceBenchmarkRunner", () => {
     expect(netRes.performance.failedUnitCount).toBe(1);
     expect(netRes.performance.excludedRetryAttemptCount).toBe(1);
   });
+
+  it("honors provider.requestTimeoutMs when higher than case timeoutMs", async () => {
+    const { clock } = createDeterministicClock();
+    const slowProvider: CloudProvider = {
+      ...provider,
+      requestTimeoutMs: 180_000,
+    };
+    const plan = createRunPlan({
+      runId: "run-timeout-override" as RunId,
+      provider: slowProvider,
+      datasetId: "ds-1" as DatasetId,
+      datasetVersion: "1.0.0",
+      cases: [cases[0]!],
+      mode: { kind: "quick", logicalRounds: 1 },
+      platform: "web",
+      clock,
+    });
+
+    const observedTimeouts: number[] = [];
+    const runner = new PerformanceBenchmarkRunner({
+      clock,
+      transport: {
+        async stream(req): Promise<HttpStreamResponse> {
+          observedTimeouts.push(req.timeoutMs);
+          return {
+            status: 200,
+            headers: { "content-type": "text/event-stream" },
+            body: (async function* () {
+              yield encodeUtf8(
+                'data: {"id":"r1","choices":[{"delta":{"content":"ok"},"finish_reason":null}]}\n\n',
+              );
+              yield encodeUtf8(
+                'data: {"id":"r1","choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}\n\ndata: [DONE]\n\n',
+              );
+            })(),
+          };
+        },
+      },
+      secretStore,
+    });
+
+    const result = await runner.execute({
+      plan,
+      provider: slowProvider,
+      cases: [cases[0]!],
+    });
+    expect(result.status).toBe("completed");
+    expect(observedTimeouts).toEqual([180_000]);
+  });
 });

@@ -58,6 +58,10 @@ function getRegionBadgeMeta(
   }
 }
 
+function getDefaultTimeoutMsForCatalog(catalogId: ProviderCatalogId): number {
+  return catalogId === "openai_compatible" ? 120000 : 60000;
+}
+
 function createInitialFormState(
   catalogId: ProviderCatalogId = "openai",
   defaultProxy?: { readonly proxyBaseUrl: string; readonly routeId: string },
@@ -70,7 +74,7 @@ function createInitialFormState(
     model: firstModel,
     baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
     organization: "",
-    requestTimeoutMs: "30000",
+    requestTimeoutMs: String(getDefaultTimeoutMsForCatalog(catalogId)),
     apiKey: "",
     connectionMode: "direct",
     proxyBaseUrl: defaultProxy?.proxyBaseUrl ?? "",
@@ -207,17 +211,30 @@ export default function ProvidersScreen() {
     setProviderDropdownOpen(false);
     setModelDropdownOpen(false);
     setCustomModelMode(catalogId === "openai_compatible");
-    setForm((prev) => ({
-      ...prev,
-      catalogId,
-      displayName:
-        prev.editingId !== undefined
-          ? prev.displayName
-          : `${entry.shortLabel} (${firstModel || "default"})`,
-      model: firstModel,
-      baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
-      proxyTargetOrigin: entry.defaultBaseUrl,
-    }));
+    setForm((prev) => {
+      const prevDefaultTimeout = String(
+        getDefaultTimeoutMsForCatalog(prev.catalogId),
+      );
+      const nextDefaultTimeout = String(
+        getDefaultTimeoutMsForCatalog(catalogId),
+      );
+      const shouldUpdateTimeout =
+        prev.editingId === undefined &&
+        (prev.requestTimeoutMs.trim().length === 0 ||
+          prev.requestTimeoutMs.trim() === prevDefaultTimeout);
+      return {
+        ...prev,
+        catalogId,
+        displayName:
+          prev.editingId !== undefined
+            ? prev.displayName
+            : `${entry.shortLabel} (${firstModel || "default"})`,
+        model: firstModel,
+        baseUrl: entry.region === "custom" ? "" : entry.defaultBaseUrl,
+        proxyTargetOrigin: entry.defaultBaseUrl,
+        ...(shouldUpdateTimeout ? { requestTimeoutMs: nextDefaultTimeout } : {}),
+      };
+    });
   };
 
   const handleSelectModel = (modelId: string) => {
@@ -290,7 +307,7 @@ export default function ProvidersScreen() {
         requestTimeoutMs:
           Number.isFinite(parsedTimeout) && parsedTimeout >= 1000
             ? parsedTimeout
-            : 30000,
+            : getDefaultTimeoutMsForCatalog(form.catalogId),
         ...(form.apiKey.trim().length > 0 ? { apiKey: form.apiKey } : {}),
         connectionMode: form.connectionMode,
         ...(form.connectionMode === "cors_proxy"
@@ -937,14 +954,14 @@ export default function ProvidersScreen() {
                   color="color"
                   opacity={0.75}
                 >
-                  {tr("请求超时 (ms)", "Request Timeout (ms)")}
+                  {tr("空闲超时 (ms)", "Idle Timeout (ms)")}
                 </Text>
                 <Input
                   value={form.requestTimeoutMs}
                   onChangeText={(text) =>
                     setForm((prev) => ({ ...prev, requestTimeoutMs: text }))
                   }
-                  placeholder="30000"
+                  placeholder={String(getDefaultTimeoutMsForCatalog(form.catalogId))}
                   placeholderTextColor="placeholderColor"
                   keyboardType="numeric"
                   backgroundColor="background"

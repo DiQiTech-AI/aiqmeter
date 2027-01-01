@@ -31,6 +31,7 @@ export function createHttpTransport(): HttpTransport {
         };
 
         const response = await fetch(request.url, init);
+        abortHandle.resetTimeout();
         const safeHeaders = extractSafeResponseHeaders(response.headers);
 
         if (response.body && typeof response.body.getReader === "function") {
@@ -45,6 +46,7 @@ export function createHttpTransport(): HttpTransport {
                 mapAbortOrStreamError(err, abortHandle.getAbortReason(), {
                   webOpaqueTypeErrorAsCors: false,
                 }),
+              abortHandle.resetTimeout,
             ),
           };
         }

@@ -724,7 +724,7 @@ export async function saveProvider(
   const timeoutMs =
     Number.isFinite(input.requestTimeoutMs) && input.requestTimeoutMs >= 1000
       ? Math.round(input.requestTimeoutMs)
-      : 30000;
+      : 60000;
 
   const nonSecretHeaders =
     trimmedOrg.length > 0 &&
