@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Linking } from "react-native";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useRouter } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { RunResult } from "@aiqmeter/core";
 import { getRunStatusMeta, useI18n } from "@/i18n";
@@ -11,7 +11,6 @@ import {
   loadDemoBenchmarkRuns,
   useCoreRuntime,
 } from "@/services";
-import { buildReportHref } from "@/state";
 import { useThemeMode } from "./_layout";
 
 const PRIVACY_POLICY_URL = "https://diqitech.ai/aiqmeter/privacy.html";
@@ -95,6 +94,7 @@ function formatShortDate(iso: string): string {
 
 export default function HomeScreen() {
   const runtime = useCoreRuntime();
+  const router = useRouter();
   const { themeName, toggleTheme } = useThemeMode();
   const { locale, toggleLocale, tr } = useI18n();
   const media = useMedia();
@@ -559,22 +559,24 @@ export default function HomeScreen() {
                     : "N/A";
 
                 return (
-                  <Link
+                  <YStack
                     key={run.runId}
-                    href={buildReportHref(run.runId)}
-                    asChild
+                    flex={1}
+                    minWidth={240}
+                    padding={14}
+                    borderRadius={12}
+                    borderWidth={1}
+                    borderColor="borderColor"
+                    backgroundColor="background"
+                    gap={6}
+                    cursor="pointer"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/reports",
+                        params: { runId: run.runId },
+                      })
+                    }
                   >
-                    <YStack
-                      flex={1}
-                      minWidth={240}
-                      padding={14}
-                      borderRadius={12}
-                      borderWidth={1}
-                      borderColor="borderColor"
-                      backgroundColor="background"
-                      gap={6}
-                      cursor="pointer"
-                    >
                       <XStack justifyContent="space-between" alignItems="center" gap={6}>
                         <Text
                           flex={1}
@@ -614,7 +616,6 @@ export default function HomeScreen() {
                         {formatShortDate(run.startedAt)} · {tr("点击查看报告 →", "Open Report →")}
                       </Text>
                     </YStack>
-                  </Link>
                 );
               })}
             </XStack>

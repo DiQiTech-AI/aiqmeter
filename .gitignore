@@ -8,6 +8,7 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist-google-play/
 web-build/
 expo-env.d.ts
 

@@ -753,7 +753,7 @@ export default function ReportsScreen() {
 
           {/* Right / Main Single Report Detail */}
           {activeRun && routeMeta && activeStatusBadge ? (
-            <YStack flex={1} width="100%" gap={16}>
+            <YStack flex={isWide ? 1 : undefined} width="100%" gap={16}>
               {/* Report Header & Metadata Card */}
               <YStack
                 padding={16}
@@ -909,7 +909,11 @@ export default function ReportsScreen() {
                 gap={16}
                 alignItems="stretch"
               >
-                <YStack flex={1} minWidth={260}>
+                <YStack
+                  flex={isWide ? 1 : undefined}
+                  width={isWide ? undefined : "100%"}
+                  minWidth={isWide ? 260 : undefined}
+                >
                   <AIQGaugeChart
                     {...(activeRun.aiqScore
                       ? { aiqScore: activeRun.aiqScore }
@@ -917,7 +921,11 @@ export default function ReportsScreen() {
                     modelLabel={`${activeRun.plan.provider.displayName} (${activeRun.plan.provider.model})`}
                   />
                 </YStack>
-                <YStack flex={1.35} minWidth={280}>
+                <YStack
+                  flex={isWide ? 1.35 : undefined}
+                  width={isWide ? undefined : "100%"}
+                  minWidth={isWide ? 280 : undefined}
+                >
                   <RadarChart
                     title={tr("5 维能力雷达图", "5-Dimension Capability Radar")}
                     subtitle={tr(

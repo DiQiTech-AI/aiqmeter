@@ -1000,7 +1000,7 @@ export default function ProvidersScreen() {
             {/* Optional Organization + Timeout */}
             <XStack gap={10} flexDirection={isWide ? "row" : "column"}>
               {activePreset.supportsOrganization ? (
-                <YStack flex={1} gap={6}>
+                <YStack flex={isWide ? 1 : undefined} width={isWide ? undefined : "100%"} gap={6}>
                   <Text
                     fontSize={12}
                     fontWeight="600"
@@ -1025,7 +1025,7 @@ export default function ProvidersScreen() {
                 </YStack>
               ) : null}
 
-              <YStack flex={1} gap={6}>
+              <YStack flex={isWide ? 1 : undefined} width={isWide ? undefined : "100%"} gap={6}>
                 <Text
                   fontSize={12}
                   fontWeight="600"
@@ -1153,7 +1153,7 @@ export default function ProvidersScreen() {
                   </YStack>
 
                   <XStack gap={8} flexDirection={isWide ? "row" : "column"}>
-                    <YStack flex={1} gap={4}>
+                    <YStack flex={isWide ? 1 : undefined} width={isWide ? undefined : "100%"} gap={4}>
                       <Text fontSize={12} color="color" opacity={0.8}>
                         Route ID
                       </Text>
@@ -1172,7 +1172,7 @@ export default function ProvidersScreen() {
                       />
                     </YStack>
 
-                    <YStack flex={1} gap={4}>
+                    <YStack flex={isWide ? 1 : undefined} width={isWide ? undefined : "100%"} gap={4}>
                       <Text fontSize={12} color="color" opacity={0.8}>
                         {tr("Target Origin（上游 Origin）", "Target Origin (Upstream)")}
                       </Text>

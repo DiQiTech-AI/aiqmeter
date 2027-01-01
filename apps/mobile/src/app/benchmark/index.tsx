@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useRouter } from "expo-router";
 import { Button, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { Provider, RunStatus } from "@aiqmeter/core";
 import { getDimensionLabel, useI18n, type AppLocale } from "@/i18n";
@@ -10,7 +10,7 @@ import {
   type RoundPreset,
 } from "@/features/benchmark";
 import { formatConnectionModeLabel } from "@/services";
-import { buildReportHref, useBenchmarkWorkbench } from "@/state";
+import { useBenchmarkWorkbench } from "@/state";
 
 const SUITE_OPTIONS: readonly {
   readonly id: BenchmarkSuiteMode;
@@ -174,9 +174,17 @@ function getTimelineTag(kind: BenchmarkTimelineEntry["kind"]): {
 
 export default function BenchmarkWorkbenchScreen() {
   const wb = useBenchmarkWorkbench();
+  const router = useRouter();
   const { locale, isEn, tr } = useI18n();
   const media = useMedia();
   const isWide = media.md || media.lg;
+
+  const openReport = useCallback(
+    (runId: string) => {
+      router.push({ pathname: "/reports", params: { runId } });
+    },
+    [router],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -279,6 +287,11 @@ export default function BenchmarkWorkbenchScreen() {
       ? wb.secretStatuses[wb.selectedProviderId]
       : undefined;
 
+  const judgeSecretStatus =
+    wb.judgeProviderId !== null
+      ? wb.secretStatuses[wb.judgeProviderId]
+      : undefined;
+
   return (
     <ScrollView
       flex={1}
@@ -356,7 +369,7 @@ export default function BenchmarkWorkbenchScreen() {
           alignItems="flex-start"
         >
           {/* LEFT COLUMN: Configuration + Judge Consent + Recoverable Runs */}
-          <YStack flex={isWide ? 5 : 1} width="100%" gap={16}>
+          <YStack flex={isWide ? 5 : undefined} width="100%" gap={16}>
             {/* 1. Target Model & Suite Config Card */}
             <YStack
               padding={16}
@@ -679,6 +692,9 @@ export default function BenchmarkWorkbenchScreen() {
                     <XStack gap={8} flexWrap="wrap">
                       {wb.providers.map((p) => {
                         const active = p.id === wb.judgeProviderId;
+                        const judgeSec = wb.secretStatuses[p.id];
+                        const judgeMissingKey =
+                          judgeSec !== undefined && !judgeSec.hasApiKey;
                         return (
                           <Button
                             key={p.id}
@@ -696,12 +712,55 @@ export default function BenchmarkWorkbenchScreen() {
                               active ? "backgroundPress" : "background"
                             }
                           >
-                            <Text fontSize={12} fontWeight="600" color="color">
-                              {p.displayName}
-                            </Text>
+                            <XStack gap={6} alignItems="center">
+                              <Text fontSize={12} fontWeight="600" color="color">
+                                {p.displayName}
+                              </Text>
+                              <Text
+                                fontSize={10}
+                                fontWeight="700"
+                                color={judgeMissingKey ? "#EF4444" : "#10B981"}
+                              >
+                                {judgeMissingKey
+                                  ? tr("缺 Key", "No Key")
+                                  : tr("就绪", "Ready")}
+                              </Text>
+                            </XStack>
                           </Button>
                         );
                       })}
+                    </XStack>
+                  )}
+
+                  {judgeSecretStatus && !judgeSecretStatus.hasApiKey && (
+                    <XStack
+                      padding={10}
+                      borderRadius={8}
+                      borderWidth={1}
+                      borderColor="#EF4444"
+                      backgroundColor="background"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      gap={8}
+                    >
+                      <Text fontSize={12} color="#FCA5A5" flex={1}>
+                        {tr(
+                          "当前所选裁判模型缺少 API Key（Web 刷新后需重填），请切换已就绪的裁判模型或前往补填 Key。",
+                          "Selected Judge model has no API Key in memory (Web keys clear on reload). Switch to a Ready Judge or re-enter its key.",
+                        )}
+                      </Text>
+                      <Link href="/providers" asChild>
+                        <Button
+                          paddingVertical={6}
+                          paddingHorizontal={10}
+                          height="auto"
+                          backgroundColor="accentBackground"
+                        >
+                          <Text fontSize={12} color="accentColor" fontWeight="600">
+                            {tr("去补填", "Providers")}
+                          </Text>
+                        </Button>
+                      </Link>
                     </XStack>
                   )}
 
@@ -949,20 +1008,19 @@ export default function BenchmarkWorkbenchScreen() {
                               </Text>
                             </Button>
                           )}
-                          <Link href={buildReportHref(item.run.runId)} asChild>
-                            <Button
-                              paddingVertical={8}
-                              paddingHorizontal={12}
-                              height="auto"
-                              backgroundColor="backgroundHover"
-                              borderWidth={1}
-                              borderColor="borderColor"
-                            >
-                              <Text fontSize={12} color="color" fontWeight="600">
-                                {tr("查看报告", "Open Report")}
-                              </Text>
-                            </Button>
-                          </Link>
+                          <Button
+                            paddingVertical={8}
+                            paddingHorizontal={12}
+                            height="auto"
+                            backgroundColor="backgroundHover"
+                            borderWidth={1}
+                            borderColor="borderColor"
+                            onPress={() => openReport(item.run.runId)}
+                          >
+                            <Text fontSize={12} color="color" fontWeight="600">
+                              {tr("查看报告", "Open Report")}
+                            </Text>
+                          </Button>
                           <Button
                             paddingVertical={8}
                             paddingHorizontal={12}
@@ -989,7 +1047,7 @@ export default function BenchmarkWorkbenchScreen() {
           </YStack>
 
           {/* RIGHT COLUMN: Live Hardware-Style Telemetry Dashboard + Timeline + Completion Summary */}
-          <YStack flex={isWide ? 7 : 1} width="100%" gap={16}>
+          <YStack flex={isWide ? 7 : undefined} width="100%" gap={16}>
             {/* Live Telemetry Header & Progress Bar */}
             <YStack
               padding={16}
@@ -1254,14 +1312,15 @@ export default function BenchmarkWorkbenchScreen() {
                       {getRunStatusLabel(wb.lastCompletedRun.status, locale).text}
                     </Text>
                   </YStack>
-                  {wb.lastCompletedReportHref !== null && (
-                    <Link href={wb.lastCompletedReportHref} asChild>
-                      <Button backgroundColor="accentBackground">
-                        <Text fontSize={13} fontWeight="700" color="accentColor">
-                          {tr("查看详细评测报告 →", "Open Full Report →")}
-                        </Text>
-                      </Button>
-                    </Link>
+                  {wb.lastCompletedRun !== null && (
+                    <Button
+                      backgroundColor="accentBackground"
+                      onPress={() => openReport(wb.lastCompletedRun!.runId)}
+                    >
+                      <Text fontSize={13} fontWeight="700" color="accentColor">
+                        {tr("查看详细评测报告 →", "Open Full Report →")}
+                      </Text>
+                    </Button>
                   )}
                 </XStack>
 

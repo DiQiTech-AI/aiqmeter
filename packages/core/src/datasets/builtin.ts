@@ -24,7 +24,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1024,
     },
     tags: ["performance", "warmup"],
     timeoutMs: 30000,
@@ -45,7 +45,7 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     ],
     generation: {
       temperature: 0,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 4096,
     },
     tags: ["performance", "throughput", "streaming"],
     timeoutMs: 45000,

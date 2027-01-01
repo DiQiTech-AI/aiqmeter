@@ -149,18 +149,36 @@ export function useBenchmarkWorkbench(): BenchmarkWorkbenchState {
 
       if (!mountedRef.current) return;
 
+      const nextSecretStatuses = Object.fromEntries(statusEntries);
+      const hasReadyKey = (id: ProviderId | null | undefined): boolean =>
+        Boolean(id && nextSecretStatuses[id]?.hasApiKey);
+      const firstReadyProvider = providerList.find((p) => hasReadyKey(p.id));
+
       setProviders(providerList);
-      setSecretStatuses(Object.fromEntries(statusEntries));
+      setSecretStatuses(nextSecretStatuses);
       setRecoverableRuns(recoverable);
 
       setSelectedProviderIdState((prev) => {
         if (prev && providerList.some((p) => p.id === prev)) {
           return prev;
         }
-        return providerList[0]?.id ?? null;
+        return firstReadyProvider?.id ?? providerList[0]?.id ?? null;
       });
 
       setJudgeProviderIdState((prev) => {
+        if (prev && providerList.some((p) => p.id === prev) && hasReadyKey(prev)) {
+          return prev;
+        }
+        if (
+          defaultJudgeId &&
+          providerList.some((p) => p.id === defaultJudgeId) &&
+          hasReadyKey(defaultJudgeId)
+        ) {
+          return defaultJudgeId;
+        }
+        if (firstReadyProvider) {
+          return firstReadyProvider.id;
+        }
         if (prev && providerList.some((p) => p.id === prev)) {
           return prev;
         }
