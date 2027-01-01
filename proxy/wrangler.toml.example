@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 # Comma-separated exact browser origins allowed to call this proxy (no "*" wildcard).
-ALLOWED_ORIGINS = "https://app.aiqmeter.example"
+ALLOWED_ORIGINS = "https://aiqmeter.diqitech.ai"
 
 # Keep "false" in production. Set to "true" ONLY for local loopback testing (http://127.0.0.1 / http://localhost).
 ALLOW_LOOPBACK_DEV = "false"

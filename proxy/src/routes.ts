@@ -70,6 +70,62 @@ export const DEFAULT_PROXY_ROUTES: readonly ProxyRouteConfig[] = Object.freeze([
     allowedPathPrefixes: Object.freeze(["/chat/completions", "/v1/chat/completions"]),
     upstreamAuthMode: "bearer",
   }),
+  Object.freeze({
+    routeId: "zhipu-glm",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://open.bigmodel.cn",
+    allowedPathPrefixes: Object.freeze(["/api/paas/v4/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "aliyun-qwen",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://dashscope.aliyuncs.com",
+    allowedPathPrefixes: Object.freeze(["/compatible-mode/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "moonshot-kimi",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://api.moonshot.cn",
+    allowedPathPrefixes: Object.freeze(["/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "volcengine-doubao",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://ark.cn-beijing.volces.com",
+    allowedPathPrefixes: Object.freeze(["/api/v3/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "minimax",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://api.minimax.chat",
+    allowedPathPrefixes: Object.freeze(["/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "siliconflow",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://api.siliconflow.cn",
+    allowedPathPrefixes: Object.freeze(["/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "xai-grok",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://api.x.ai",
+    allowedPathPrefixes: Object.freeze(["/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
+  Object.freeze({
+    routeId: "openrouter",
+    providerProtocol: "openai_compatible",
+    allowedOrigin: "https://openrouter.ai",
+    allowedPathPrefixes: Object.freeze(["/api/v1/chat/completions"]),
+    upstreamAuthMode: "bearer",
+  }),
 ]);
 
 export class RouteConfigError extends Error {

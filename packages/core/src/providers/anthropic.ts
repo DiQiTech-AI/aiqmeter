@@ -52,6 +52,7 @@ export function buildAnthropicRequest(
     Accept: "text/event-stream",
     "x-api-key": apiKey,
     "anthropic-version": apiVersion,
+    "anthropic-dangerous-direct-browser-access": "true",
   };
 
   if (provider.nonSecretHeaders) {
