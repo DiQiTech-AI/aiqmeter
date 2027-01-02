@@ -186,6 +186,20 @@ export default function BenchmarkWorkbenchScreen() {
     [router],
   );
 
+  const openProvidersForEdit = useCallback(
+    (providerId?: string | null) => {
+      if (providerId) {
+        router.push({
+          pathname: "/providers",
+          params: { editProviderId: providerId },
+        });
+      } else {
+        router.push("/providers");
+      }
+    },
+    [router],
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (!wb.isRunning) {
@@ -504,13 +518,17 @@ export default function BenchmarkWorkbenchScreen() {
                             "No API Key found for selected provider (Web keys clear on reload).",
                           )}
                         </Text>
-                        <Link href="/providers" asChild>
-                          <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
-                            <Text fontSize={12} color="accentColor" fontWeight="600">
-                              {tr("去重填", "Re-enter")}
-                            </Text>
-                          </Button>
-                        </Link>
+                        <Button
+                          paddingVertical={6}
+                          paddingHorizontal={10}
+                          height="auto"
+                          backgroundColor="accentBackground"
+                          onPress={() => openProvidersForEdit(wb.selectedProviderId)}
+                        >
+                          <Text fontSize={12} color="accentColor" fontWeight="600">
+                            {tr("去重填", "Re-enter")}
+                          </Text>
+                        </Button>
                       </XStack>
                     )}
                   </YStack>
@@ -749,18 +767,17 @@ export default function BenchmarkWorkbenchScreen() {
                           "Selected Judge model has no API Key in memory (Web keys clear on reload). Switch to a Ready Judge or re-enter its key.",
                         )}
                       </Text>
-                      <Link href="/providers" asChild>
-                        <Button
-                          paddingVertical={6}
-                          paddingHorizontal={10}
-                          height="auto"
-                          backgroundColor="accentBackground"
-                        >
-                          <Text fontSize={12} color="accentColor" fontWeight="600">
-                            {tr("去补填", "Providers")}
-                          </Text>
-                        </Button>
-                      </Link>
+                      <Button
+                        paddingVertical={6}
+                        paddingHorizontal={10}
+                        height="auto"
+                        backgroundColor="accentBackground"
+                        onPress={() => openProvidersForEdit(wb.judgeProviderId)}
+                      >
+                        <Text fontSize={12} color="accentColor" fontWeight="600">
+                          {tr("去补填", "Re-enter")}
+                        </Text>
+                      </Button>
                     </XStack>
                   )}
 
@@ -1261,13 +1278,23 @@ export default function BenchmarkWorkbenchScreen() {
                       {wb.activeError.headline}
                     </Text>
                     {wb.activeError.suggestedRoute === "/providers" && (
-                      <Link href="/providers" asChild>
-                        <Button paddingVertical={6} paddingHorizontal={10} height="auto" backgroundColor="accentBackground">
-                          <Text fontSize={11} fontWeight="700" color="accentColor">
-                            {tr("前往模型配置页", "Open Providers")}
-                          </Text>
-                        </Button>
-                      </Link>
+                      <Button
+                        paddingVertical={6}
+                        paddingHorizontal={10}
+                        height="auto"
+                        backgroundColor="accentBackground"
+                        onPress={() =>
+                          openProvidersForEdit(
+                            wb.activeError?.code === "judge_failed"
+                              ? wb.judgeProviderId
+                              : wb.selectedProviderId,
+                          )
+                        }
+                      >
+                        <Text fontSize={11} fontWeight="700" color="accentColor">
+                          {tr("前往模型配置页", "Open Providers")}
+                        </Text>
+                      </Button>
                     )}
                   </XStack>
                   <Text fontSize={12} color="color" opacity={0.85}>

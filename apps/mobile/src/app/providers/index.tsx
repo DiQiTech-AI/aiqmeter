@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { Button, Input, ScrollView, Text, XStack, YStack, useMedia } from "tamagui";
 import type { IsoDateTime, Provider, ProviderId } from "@aiqmeter/core";
 import { useI18n, type AppLocale } from "@/i18n";
@@ -139,6 +140,14 @@ export default function ProvidersScreen() {
   const media = useMedia();
   const isWide = media.md || media.lg;
   const isWeb = Platform.OS === "web";
+  const params = useLocalSearchParams<{ editProviderId?: string | string[] }>();
+  const requestedEditProviderId = Array.isArray(params.editProviderId)
+    ? params.editProviderId[0]
+    : params.editProviderId;
+
+  const scrollViewRef = useRef<{ scrollTo?: (opts: { y: number; animated?: boolean }) => void } | null>(null);
+  const apiKeyInputRef = useRef<{ focus?: () => void } | null>(null);
+  const appliedEditParamRef = useRef<string | null>(null);
 
   const [providers, setProviders] = useState<readonly Provider[]>([]);
   const [secretStatuses, setSecretStatuses] = useState<
@@ -278,18 +287,49 @@ export default function ProvidersScreen() {
     setForm(createInitialFormState("openai", defaultProxy));
   };
 
-  const handleEditProvider = (provider: Provider) => {
-    setFormError(null);
-    setFormNotice(null);
-    setConfirmDeleteId(null);
-    setProviderDropdownOpen(false);
-    setModelDropdownOpen(false);
-    const nextForm = providerToFormState(provider);
-    const entry = PROVIDER_CATALOG[nextForm.catalogId];
-    const inList = entry.models.some((m) => m.id === nextForm.model);
-    setCustomModelMode(!inList);
-    setForm(nextForm);
-  };
+  const handleEditProvider = useCallback(
+    (provider: Provider, options?: { readonly focusApiKey?: boolean }) => {
+      setFormError(null);
+      setFormNotice(
+        options?.focusApiKey
+          ? tr(
+              `已载入「${provider.displayName}」的配置，请重新填入 API Key 后点击保存。`,
+              `Loaded "${provider.displayName}" — re-enter the API Key and save.`,
+            )
+          : null,
+      );
+      setConfirmDeleteId(null);
+      setProviderDropdownOpen(false);
+      setModelDropdownOpen(false);
+      const nextForm = providerToFormState(provider);
+      const entry = PROVIDER_CATALOG[nextForm.catalogId];
+      const inList = entry.models.some((m) => m.id === nextForm.model);
+      setCustomModelMode(!inList);
+      setForm(nextForm);
+      scrollViewRef.current?.scrollTo?.({ y: 0, animated: true });
+      if (options?.focusApiKey) {
+        setTimeout(() => {
+          apiKeyInputRef.current?.focus?.();
+        }, 80);
+      }
+    },
+    [tr],
+  );
+
+  useEffect(() => {
+    if (!requestedEditProviderId) {
+      appliedEditParamRef.current = null;
+      return;
+    }
+    if (loadingList || appliedEditParamRef.current === requestedEditProviderId) {
+      return;
+    }
+    const target = providers.find((p) => p.id === requestedEditProviderId);
+    if (target) {
+      appliedEditParamRef.current = requestedEditProviderId;
+      handleEditProvider(target, { focusApiKey: true });
+    }
+  }, [requestedEditProviderId, loadingList, providers, handleEditProvider]);
 
   const handleSave = async (autoTest = false) => {
     setFormError(null);
@@ -426,6 +466,7 @@ export default function ProvidersScreen() {
 
   return (
     <ScrollView
+      ref={scrollViewRef as never}
       flex={1}
       backgroundColor="background"
       contentContainerStyle={{
@@ -836,6 +877,7 @@ export default function ProvidersScreen() {
                   : tr("（必填，仅存本机）", " (Required, local only)")}
               </Text>
               <Input
+                ref={apiKeyInputRef as never}
                 value={form.apiKey}
                 onChangeText={(text) =>
                   setForm((prev) => ({ ...prev, apiKey: text }))
@@ -1523,11 +1565,23 @@ export default function ProvidersScreen() {
                         paddingHorizontal={12} paddingVertical={8}
                         backgroundColor="background"
                         borderWidth={1}
-                        borderColor="borderColor"
-                        onPress={() => handleEditProvider(provider)}
+                        borderColor={
+                          !secretStatus?.hasApiKey ? "#F59E0B" : "borderColor"
+                        }
+                        onPress={() =>
+                          handleEditProvider(provider, {
+                            focusApiKey: !secretStatus?.hasApiKey,
+                          })
+                        }
                       >
-                        <Text fontSize={12} color="color">
-                          {tr("编辑", "Edit")}
+                        <Text
+                          fontSize={12}
+                          fontWeight={!secretStatus?.hasApiKey ? "700" : "400"}
+                          color={!secretStatus?.hasApiKey ? "#FBBF24" : "color"}
+                        >
+                          {!secretStatus?.hasApiKey
+                            ? tr("补填 API Key", "Re-enter API Key")
+                            : tr("编辑", "Edit")}
                         </Text>
                       </Button>
 
