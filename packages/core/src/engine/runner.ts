@@ -940,6 +940,25 @@ export class PerformanceBenchmarkRunner {
         aggregateEligibility: "excluded_unknown",
       };
 
+      // When a reasoning model explicitly reports separate reasoning_tokens alongside
+      // completion_tokens and emitted visible content, derive exact visible-only output tokens
+      // so throughput accurately reflects visible output speed without counting thinking tokens.
+      if (
+        tokenCounts.aggregateEligibility === "excluded_includes_reasoning" &&
+        tokenCounts.output !== undefined &&
+        tokenCounts.reasoning !== undefined &&
+        tokenCounts.reasoning >= 0 &&
+        tokenCounts.output > tokenCounts.reasoning &&
+        rawTextBuffer.length > 0
+      ) {
+        tokenCounts = {
+          ...tokenCounts,
+          output: tokenCounts.output - tokenCounts.reasoning,
+          scope: "visible_output",
+          aggregateEligibility: "eligible_visible_output",
+        };
+      }
+
       if (
         (tokenCounts.output === undefined || tokenCounts.source === "unavailable") &&
         this.tokenCounter !== undefined &&

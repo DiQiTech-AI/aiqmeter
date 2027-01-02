@@ -38,9 +38,14 @@ const BUILTIN_CASES: readonly BenchmarkCase[] = [
     title: "Standard Streaming Throughput",
     prompt: [
       {
+        role: "system",
+        content:
+          "Respond directly and concisely without lengthy deliberation or word counting.",
+      },
+      {
         role: "user",
         content:
-          "Write a clear, structured 200-word technical overview of how TCP congestion control adapts to packet loss.",
+          "Write a clear technical overview in 3 short paragraphs explaining how TCP congestion control adapts to packet loss.",
       },
     ],
     generation: {

@@ -719,4 +719,63 @@ describe("PerformanceBenchmarkRunner", () => {
     expect(result.status).toBe("completed");
     expect(observedTimeouts).toEqual([180_000]);
   });
+
+  it("derives exact visible output throughput when reasoning_tokens is separately reported", async () => {
+    const { clock } = createDeterministicClock();
+    const plan = createRunPlan({
+      runId: "run-reasoning-sep" as RunId,
+      provider,
+      datasetId: "ds-1" as DatasetId,
+      datasetVersion: "1.0.0",
+      cases: [cases[0]!],
+      mode: { kind: "quick", logicalRounds: 1 },
+      platform: "web",
+      clock,
+    });
+
+    const runner = new PerformanceBenchmarkRunner({
+      clock,
+      transport: {
+        async stream(): Promise<HttpStreamResponse> {
+          return {
+            status: 200,
+            headers: { "content-type": "text/event-stream" },
+            body: (async function* () {
+              yield encodeUtf8(
+                'data: {"id":"r2","choices":[{"delta":{"reasoning_content":"Thinking..."},"finish_reason":null}]}\n\n',
+              );
+              yield encodeUtf8(
+                'data: {"id":"r2","choices":[{"delta":{"content":"Hello "},"finish_reason":null}]}\n\n',
+              );
+              yield encodeUtf8(
+                'data: {"id":"r2","choices":[{"delta":{"content":"world"},"finish_reason":null}]}\n\n',
+              );
+              yield encodeUtf8(
+                'data: {"id":"r2","choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+              );
+              yield encodeUtf8(
+                'data: {"id":"r2","choices":[],"usage":{"prompt_tokens":10,"completion_tokens":321,"completion_tokens_details":{"reasoning_tokens":78}}}\n\ndata: [DONE]\n\n',
+              );
+            })(),
+          };
+        },
+      },
+      secretStore,
+    });
+
+    const result = await runner.execute({
+      plan,
+      provider,
+      cases: [cases[0]!],
+    });
+    expect(result.status).toBe("completed");
+    expect(result.performance.ttftMs.mean).not.toBeNull();
+    expect(result.performance.throughputTokensPerSecond.mean).not.toBeNull();
+    const perfSample = result.attempts[0]?.performance;
+    expect(perfSample?.tokenCounts.output).toBe(243);
+    expect(perfSample?.tokenCounts.reasoning).toBe(78);
+    expect(perfSample?.tokenCounts.aggregateEligibility).toBe(
+      "eligible_visible_output",
+    );
+  });
 });

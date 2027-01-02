@@ -80,6 +80,7 @@ export type TokenCountSource =
 export interface TokenCounts {
   readonly input?: number;
   readonly output?: number;
+  readonly reasoning?: number;
   readonly source: TokenCountSource;
   readonly scope: "visible_output" | "includes_reasoning" | "unknown";
   readonly aggregateEligibility:

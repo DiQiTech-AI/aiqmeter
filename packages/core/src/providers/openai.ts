@@ -282,6 +282,7 @@ export function createOpenAIStyleStreamParser(): ProviderStreamParser {
           tokenCounts = {
             ...(input !== undefined ? { input } : {}),
             ...(output !== undefined ? { output } : {}),
+            ...(reasoningTokens > 0 ? { reasoning: reasoningTokens } : {}),
             source: "provider_usage",
             scope: includesReasoning ? "includes_reasoning" : "visible_output",
             aggregateEligibility: includesReasoning
